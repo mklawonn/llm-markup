@@ -205,6 +205,13 @@ test(() => {
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'append' token grants additive structure only");
 
+test(() => {
+  const el = createLLMElement('div', { 'wam-policy-output': 'intent' });
+  // Intent allows setting/updating wam-intent-* metadata only
+  assert_true(el.wamPolicy.hasOutputPermission('intent'));
+  assert_false(el.wamPolicy.hasOutputPermission('content'));
+}, "'intent' token grants intent metadata updates only");
+
 // =============================================================================
 // isReadonly and isMutable Properties
 // =============================================================================

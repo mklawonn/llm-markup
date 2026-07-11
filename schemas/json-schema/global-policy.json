@@ -26,7 +26,7 @@
         },
         "wam-policy-output": {
           "type": "array",
-          "items": { "enum": ["readonly", "mutable", "style", "interaction", "layout", "annotation", "content", "data", "append"] },
+          "items": { "enum": ["readonly", "mutable", "style", "interaction", "layout", "annotation", "content", "data", "append", "intent"] },
           "default": ["readonly"]
         },
         "wam-policy-memory": {
@@ -48,7 +48,7 @@
         },
         "category-rules": {
           "type": "object",
-          "description": "Maps 'wam-intent-category' values to policy constraints. These rules override defaults but can be overridden by specific local policy attributes if not strictly enforced.",
+          "description": "Maps 'wam-intent-category' values to policy constraints. These are hard constraints: they intersect with (and cannot be widened by) local policy attributes or inheritance.",
           "patternProperties": {
             "^.*$": {
               "type": "object",
@@ -59,7 +59,7 @@
                 },
                 "wam-policy-output": {
                   "type": "array",
-                  "items": { "enum": ["readonly", "mutable", "style", "interaction", "layout", "annotation", "content", "data", "append"] }
+                  "items": { "enum": ["readonly", "mutable", "style", "interaction", "layout", "annotation", "content", "data", "append", "intent"] }
                 },
                 "wam-policy-memory": {
                   "type": "array",

@@ -38,7 +38,7 @@ web-platform-tests/
 │   ├── parsing/
 │   │   └── attributes.html        # All intent attributes
 │   └── prompt/
-│       └── construction.html      # Prompt generation
+│       └── construction.html      # Lexicon framing and importance hints
 │
 ├── provenance/             # wam-provenance-* namespace tests
 │   ├── parsing/
@@ -132,10 +132,10 @@ Verify that the User Agent:
 ### 3. Prompt Construction Tests
 
 Verify that intent attributes generate expected prompts:
-- Lexicon category → optimized prompt
-- Custom value → fallback template
-- Importance level → prioritization instructions
-- Custom instruction → override behavior
+- Lexicon category → Optimized System Prompt framing
+- Custom category → fallback template
+- Importance level → appended hint text (§8.2)
+- Description → delivered verbatim, not folded into generatePrompt()
 
 ### 4. Integrity Tests
 
@@ -217,7 +217,7 @@ The helper file provides constants for iteration:
 
 ```javascript
 VALID_INPUT_TOKENS     // ['none', 'structure', 'text', 'attributes', 'media', 'all']
-VALID_OUTPUT_TOKENS    // ['readonly', 'style', 'interaction', ...]
+VALID_OUTPUT_TOKENS    // ['readonly', 'style', 'interaction', 'layout', 'annotation', 'content', 'data', 'append', 'intent', 'mutable']
 VALID_MEMORY_TOKENS    // ['none', 'session', 'user', 'training']
 VALID_IMPORTANCE_LEVELS // ['critical', 'high', 'normal', 'low', 'background']
 VALID_PROVENANCE_LAYERS // ['content', 'style', 'interaction', ...]

@@ -3,20 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Ads and Licenses Example</title>
-    <script type="application/wam-policy+json">
-    {
-        "constraints": {
-            "dependencies": [
-                {
-                    "trigger": "#main-article",
-                    "requires": ".sponsored-message",
-                    "scope": "input",
-                    "failure-mode": "omit-trigger"
-                }
-            ]
-        }
-    }
-    </script>
+    <!--
+      Global Policy via meta tag. The spec recognizes only the WAM-Policy HTTP
+      header or <meta name="wam-policy">; a <script> block is NOT a delivery
+      channel and would be ignored.
+    -->
+    <meta name="wam-policy" content='{"defaults":{"wam-policy-output":["readonly"]},"constraints":{"dependencies":[{"trigger":"#main-article","requires":".sponsored-message","scope":"input","failure-mode":"omit-trigger"}]}}'>
 </head>
 <body>
 
@@ -38,7 +30,7 @@
     <section>
         <h2>Code Sample</h2>
         <p>You can use this code in your project:</p>
-        <pre wam-policy-license="MIT" wam-intent-category="code-sample">
+        <pre wam-policy-license="MIT" wam-intent-category="code-block">
 function add(a, b) {
     return a + b;
 }
@@ -46,7 +38,7 @@ function add(a, b) {
     </section>
 
     <!-- Attribution Example: Quote -->
-    <blockquote wam-intent-category="quote" wam-provenance-attribution="Dr. Jane Doe, Future Tech Institute">
+    <blockquote wam-intent-category="quote" wam-provenance-citation="Dr. Jane Doe, Future Tech Institute">
         "The future of AI is collaborative, not autonomous."
     </blockquote>
 

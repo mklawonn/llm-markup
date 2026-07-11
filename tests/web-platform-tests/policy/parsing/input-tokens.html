@@ -173,12 +173,12 @@ test(() => {
     'src': 'image.png',
     'alt': 'Test image'
   });
-  assert_true(el.wamPolicy.hasInputChannel('media'));
+  assert_true(img.wamPolicy.hasInputChannel('media'));
 }, "'media' token applies to media elements");
 
 test(() => {
   const div = createLLMElement('div', { 'wam-policy-input': 'structure attributes' });
   // Without 'media', src/alt should be stripped on media elements
-  assert_false(el.wamPolicy.hasInputChannel('media'));
+  assert_false(div.wamPolicy.hasInputChannel('media'));
 }, "'media' token absence affects attribute filtering");
 </script>

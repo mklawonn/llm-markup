@@ -23,11 +23,12 @@ enum LLMPolicyOutputToken {
   "readonly",    // No mutations permitted (default)
   "style",       // Modify class and style attributes only
   "interaction", // Modify event handlers, ARIA states, form state, global attrs
-  "layout",      // Reorder direct child nodes
+  "layout",      // Reorder direct child nodes (formerly "reorder-only")
   "annotation",  // Wrap text nodes in inline elements (non-destructive)
   "content",     // Modify text nodes
   "data",        // Modify form values, data attributes, meta content, JSON-LD
-  "append",      // Insert new child nodes at end
+  "append",      // Insert new nodes (before/after/first-child/last-child)
+  "intent",      // Set or update wam-intent-* metadata via wam_set_intent
   "mutable"      // All permissions (full access)
 };
 
@@ -134,9 +135,14 @@ interface LLMProvenanceLedgerEntry {
   // Snapshot of new value after modification.
   readonly attribute any newValue;
 
-  // Optional identifier of the LLM agent that made the change.
-  // May be null if the agent did not provide identification.
-  readonly attribute DOMString? agentId;
+  // Identifier of the LLM that issued the mutation tool call (the orchestrating
+  // model). Populated for every LLM-initiated entry.
+  readonly attribute DOMString orchestratingModelId;
+
+  // Identifier of the model that produced the mutation value, when this differs
+  // from the orchestrating model (e.g., the UA delegated generation to an
+  // external service). Null when the orchestrating model supplied the value.
+  readonly attribute DOMString? generatingModelId;
 };
 
 // The User Agent's internal provenance ledger for tracking all LLM mutations.
@@ -255,8 +261,13 @@ interface LLMLicenseProfile {
 // Provides read-only access to intent attributes on an element.
 [Exposed=Window]
 interface LLMIntent {
-  // Semantic category label.
+  // Semantic category label (policy routing key + manifest metadata).
   readonly attribute DOMString? category;
+
+  // Free-form descriptive prose about the element (manifest metadata).
+  // Descriptive, not directive: it characterizes the element the way alt text
+  // characterizes an image; it is not a prompt or instruction.
+  readonly attribute DOMString? description;
 
   // Content prioritization level.
   readonly attribute LLMIntentImportance importance;
@@ -264,26 +275,20 @@ interface LLMIntent {
   // Canonical entity reference URI.
   readonly attribute USVString? entity;
 
-  // Custom instruction (overrides templates).
-  readonly attribute DOMString? instruction;
-
-  // Interactive function label (Phase 2).
+  // Interactive function label; gates wam_invoke when interaction is permitted.
   readonly attribute DOMString? function;
 
-  // Workflow stage label (Phase 2).
+  // Workflow stage label; gates wam_invoke when interaction is permitted.
   readonly attribute DOMString? workflow;
-
-  // Output format instruction (Phase 3).
-  readonly attribute DOMString? output;
-
-  // Tone/persona instruction (Phase 3).
-  readonly attribute DOMString? tone;
 
   // Returns true if any intent attribute is set.
   readonly attribute boolean hasIntent;
 
-  // Generates the system prompt fragment for this element based on the
-  // hierarchy of instruction (instruction > lexicon > template).
+  // Generates the system-prompt fragment the UA composes for this element
+  // during session initialization from its category (Standardized Lexicon
+  // framing) and importance hint. Returns the empty string when no framing
+  // applies. wam-intent-description is delivered verbatim in the manifest and
+  // is NOT interpreted by this method.
   DOMString generatePrompt();
 
   // Returns true if the category value is in the Standardized Lexicon.
@@ -746,12 +751,13 @@ interface LLMShadowProvenanceSummary {
   // Total number of mutations within this shadow tree.
   readonly attribute unsigned long totalMutations;
 
-  // Mutation count per layer.
+  // Mutation count per layer (one field per LLMProvenanceLayer value).
   readonly attribute unsigned long contentMutations;
   readonly attribute unsigned long styleMutations;
   readonly attribute unsigned long interactionMutations;
   readonly attribute unsigned long topologyMutations;
   readonly attribute unsigned long dataMutations;
+  readonly attribute unsigned long intentMutations;
 
   // Whether any nested shadow roots also have mutations.
   readonly attribute boolean hasNestedShadowMutations;

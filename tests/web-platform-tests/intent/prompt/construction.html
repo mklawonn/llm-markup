@@ -11,82 +11,183 @@
 <script>
 'use strict';
 
+// generatePrompt() composes the system-prompt fragment for an element from its
+// category (Standardized Lexicon framing, or the custom-category fallback
+// template) and its importance hint. wam-intent-description is descriptive prose
+// delivered verbatim in the manifest; it is NOT interpreted or folded into
+// generatePrompt(). This file exercises isLexiconCategory(), getLexiconPrompt(),
+// the composed framing, the fallback template, and the importance hint text.
+
 // =============================================================================
-// Hierarchy of Instruction: wam-intent-instruction (Highest Priority)
+// isLexiconCategory
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
-    'wam-intent-instruction': 'Custom instruction for this element.'
-  });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, 'Custom instruction for this element.');
-}, 'wam-intent-instruction is used directly as the prompt');
+  const el = createLLMElement('div', { 'wam-intent-category': 'summary' });
+  assert_true(el.wamIntent.isLexiconCategory());
+}, "isLexiconCategory is true for lexicon category 'summary'");
 
 test(() => {
-  const el = createLLMElement('div', {
-    'wam-intent-category': 'quote',
-    'wam-intent-instruction': 'Override instruction'
-  });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, 'Override instruction');
-}, 'wam-intent-instruction overrides category');
+  const el = createLLMElement('div', { 'wam-intent-category': 'code-block' });
+  assert_true(el.wamIntent.isLexiconCategory());
+}, "isLexiconCategory is true for lexicon category 'code-block'");
 
 test(() => {
-  const el = createLLMElement('div', {
-    'wam-intent-category': 'summary',
-    'wam-intent-tone': 'formal',
-    'wam-intent-instruction': 'Use this exact instruction'
-  });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, 'Use this exact instruction');
-}, 'wam-intent-instruction overrides all other intent attributes');
+  const el = createLLMElement('div', { 'wam-intent-category': 'custom-unknown' });
+  assert_false(el.wamIntent.isLexiconCategory());
+}, 'isLexiconCategory is false for a custom category');
+
+test(() => {
+  const el = createLLMElement('div', {});
+  assert_false(el.wamIntent.isLexiconCategory());
+}, 'isLexiconCategory is false when no category is set');
+
+test(() => {
+  const el = createLLMElement('div', { 'wam-intent-category': 'SUMMARY' });
+  // Lexicon lookup should be case-insensitive
+  assert_true(el.wamIntent.isLexiconCategory());
+}, 'isLexiconCategory lookup is case-insensitive');
 
 // =============================================================================
-// Hierarchy of Instruction: Standardized Lexicon
+// getLexiconPrompt (Optimized System Prompt lookup)
+// =============================================================================
+
+test(() => {
+  const el = createLLMElement('div', {});
+  const prompt = el.wamIntent.getLexiconPrompt('summary');
+  assert_equals(prompt, LEXICON_CATEGORIES['summary']);
+}, "getLexiconPrompt returns the Optimized System Prompt for category term 'summary'");
+
+test(() => {
+  const el = createLLMElement('div', {});
+  const prompt = el.wamIntent.getLexiconPrompt('legal-disclaimer');
+  assert_equals(prompt, LEXICON_CATEGORIES['legal-disclaimer']);
+}, "getLexiconPrompt returns the Optimized System Prompt for category term 'legal-disclaimer'");
+
+// Every lexicon category term resolves to its optimized prompt.
+for (const [category, expectedPrompt] of Object.entries(LEXICON_CATEGORIES)) {
+  test(() => {
+    const el = createLLMElement('div', {});
+    assert_equals(el.wamIntent.getLexiconPrompt(category), expectedPrompt);
+  }, `getLexiconPrompt resolves category term '${category}'`);
+}
+
+test(() => {
+  const el = createLLMElement('div', {});
+  // Function lexicon terms (e.g. 'submit') also carry an Optimized System Prompt.
+  const prompt = el.wamIntent.getLexiconPrompt('submit');
+  assert_true(typeof prompt === 'string');
+  assert_true(prompt.length > 0);
+}, "getLexiconPrompt returns an Optimized System Prompt for function term 'submit'");
+
+test(() => {
+  const el = createLLMElement('div', {});
+  // Workflow lexicon terms (e.g. 'step') also carry an Optimized System Prompt.
+  const prompt = el.wamIntent.getLexiconPrompt('step');
+  assert_true(typeof prompt === 'string');
+  assert_true(prompt.length > 0);
+}, "getLexiconPrompt returns an Optimized System Prompt for workflow term 'step'");
+
+test(() => {
+  const el = createLLMElement('div', {});
+  assert_equals(el.wamIntent.getLexiconPrompt('not-a-real-term'), null);
+}, 'getLexiconPrompt returns null for an unknown term');
+
+test(() => {
+  const el = createLLMElement('div', {});
+  assert_equals(el.wamIntent.getLexiconPrompt(''), null);
+}, 'getLexiconPrompt returns null for an empty string');
+
+// =============================================================================
+// generatePrompt: Lexicon Category Framing
 // =============================================================================
 
 test(() => {
   const el = createLLMElement('div', { 'wam-intent-category': 'summary' });
   const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, LEXICON_CATEGORIES['summary']);
-}, "Lexicon category 'summary' generates optimized prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'definition' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, LEXICON_CATEGORIES['definition']);
-}, "Lexicon category 'definition' generates optimized prompt");
+  assert_true(prompt.length > 0);
+  assert_true(prompt.includes(LEXICON_CATEGORIES['summary']),
+    'framing string includes the lexicon prompt');
+}, "generatePrompt returns non-empty framing for lexicon category 'summary'");
 
 test(() => {
   const el = createLLMElement('div', { 'wam-intent-category': 'code-block' });
   const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, LEXICON_CATEGORIES['code-block']);
-}, "Lexicon category 'code-block' generates optimized prompt");
+  assert_true(prompt.length > 0);
+  assert_true(prompt.includes(LEXICON_CATEGORIES['code-block']));
+}, "generatePrompt returns non-empty framing for lexicon category 'code-block'");
 
+// A lexicon category at the default (normal) importance carries no extra hint.
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'legal-disclaimer' });
+  const el = createLLMElement('div', {
+    'wam-intent-category': 'summary',
+    'wam-intent-importance': 'normal'
+  });
   const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, LEXICON_CATEGORIES['legal-disclaimer']);
-}, "Lexicon category 'legal-disclaimer' generates optimized prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'satire' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, LEXICON_CATEGORIES['satire']);
-}, "Lexicon category 'satire' generates optimized prompt");
-
-// Test all lexicon categories
-for (const [category, expectedPrompt] of Object.entries(LEXICON_CATEGORIES)) {
-  test(() => {
-    const el = createLLMElement('div', { 'wam-intent-category': category });
-    const prompt = el.wamIntent.generatePrompt();
-    assert_equals(prompt, expectedPrompt);
-  }, `Lexicon category '${category}' generates correct optimized prompt`);
-}
+  assert_equals(prompt, LEXICON_CATEGORIES['summary']);
+}, 'generatePrompt for a lexicon category at normal importance is the framing alone');
 
 // =============================================================================
-// Hierarchy of Instruction: Fallback Templates
+// generatePrompt: Importance Hint Appending
+// =============================================================================
+
+test(() => {
+  const el = createLLMElement('div', {
+    'wam-intent-category': 'summary',
+    'wam-intent-importance': 'critical'
+  });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_true(prompt.includes(LEXICON_CATEGORIES['summary']),
+    'framing is present');
+  assert_true(prompt.includes(IMPORTANCE_PROMPTS['critical']),
+    'critical importance hint is appended');
+}, "generatePrompt appends the 'critical' importance hint");
+
+test(() => {
+  const el = createLLMElement('div', {
+    'wam-intent-category': 'summary',
+    'wam-intent-importance': 'high'
+  });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_true(prompt.includes(IMPORTANCE_PROMPTS['high']),
+    'high importance hint is appended');
+}, "generatePrompt appends the 'high' importance hint");
+
+test(() => {
+  const el = createLLMElement('div', {
+    'wam-intent-category': 'summary',
+    'wam-intent-importance': 'low'
+  });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_true(prompt.includes(IMPORTANCE_PROMPTS['low']),
+    'low importance hint is appended');
+}, "generatePrompt appends the 'low' importance hint");
+
+test(() => {
+  const el = createLLMElement('div', {
+    'wam-intent-category': 'summary',
+    'wam-intent-importance': 'background'
+  });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_true(prompt.includes(IMPORTANCE_PROMPTS['background']),
+    'background importance hint is appended');
+}, "generatePrompt appends the 'background' importance hint");
+
+// An importance hint alone (no category) yields just the hint text.
+test(() => {
+  const el = createLLMElement('div', { 'wam-intent-importance': 'critical' });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_true(prompt.includes(IMPORTANCE_PROMPTS['critical']));
+}, "generatePrompt for 'critical' importance alone includes the hint text");
+
+test(() => {
+  const el = createLLMElement('div', { 'wam-intent-importance': 'normal' });
+  const prompt = el.wamIntent.generatePrompt();
+  assert_equals(prompt, '');
+}, "generatePrompt for 'normal' importance alone is empty");
+
+// =============================================================================
+// generatePrompt: Custom-Category Fallback Template
 // =============================================================================
 
 test(() => {
@@ -94,132 +195,47 @@ test(() => {
   const prompt = el.wamIntent.generatePrompt();
   const expected = FALLBACK_TEMPLATES.category.replace('[value]', 'custom-category');
   assert_equals(prompt, expected);
-}, 'Custom category uses fallback template');
+}, 'generatePrompt for a custom category uses the fallback template');
 
 test(() => {
-  const el = createLLMElement('button', { 'wam-intent-function': 'custom-action' });
+  const el = createLLMElement('div', { 'wam-intent-category': 'press-release' });
   const prompt = el.wamIntent.generatePrompt();
-  const expected = FALLBACK_TEMPLATES.function.replace('[value]', 'custom-action');
-  assert_equals(prompt, expected);
-}, 'Custom function uses fallback template');
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-workflow': 'custom-stage' });
-  const prompt = el.wamIntent.generatePrompt();
-  const expected = FALLBACK_TEMPLATES.workflow.replace('[value]', 'custom-stage');
-  assert_equals(prompt, expected);
-}, 'Custom workflow uses fallback template');
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-output': 'custom-format' });
-  const prompt = el.wamIntent.generatePrompt();
-  const expected = FALLBACK_TEMPLATES.output.replace('[value]', 'custom-format');
-  assert_equals(prompt, expected);
-}, 'Custom output format uses fallback template');
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-tone': 'custom-tone' });
-  const prompt = el.wamIntent.generatePrompt();
-  const expected = FALLBACK_TEMPLATES.tone.replace('[value]', 'custom-tone');
-  assert_equals(prompt, expected);
-}, 'Custom tone uses fallback template');
+  assert_equals(prompt, 'Treat the following content as a(n) press-release.');
+}, 'Custom-category fallback template has the expected wording');
 
 // =============================================================================
-// Entity & Importance (Independent Layers)
-// =============================================================================
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'critical' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, IMPORTANCE_PROMPTS['critical']);
-}, "'critical' importance generates correct prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'high' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, IMPORTANCE_PROMPTS['high']);
-}, "'high' importance generates correct prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'normal' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, IMPORTANCE_PROMPTS['normal']);
-}, "'normal' importance generates empty prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'low' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, IMPORTANCE_PROMPTS['low']);
-}, "'low' importance generates correct prompt");
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'background' });
-  const prompt = el.wamIntent.generatePrompt();
-  assert_equals(prompt, IMPORTANCE_PROMPTS['background']);
-}, "'background' importance generates correct prompt");
-
-// =============================================================================
-// getLexiconPrompt Method
-// =============================================================================
-
-test(() => {
-  const el = createLLMElement('div', {});
-  const prompt = el.wamIntent.getLexiconPrompt('summary');
-  assert_equals(prompt, LEXICON_CATEGORIES['summary']);
-}, 'getLexiconPrompt returns optimized prompt for valid term');
-
-test(() => {
-  const el = createLLMElement('div', {});
-  const prompt = el.wamIntent.getLexiconPrompt('invalid-term');
-  assert_equals(prompt, null);
-}, 'getLexiconPrompt returns null for unknown term');
-
-test(() => {
-  const el = createLLMElement('div', {});
-  const prompt = el.wamIntent.getLexiconPrompt('');
-  assert_equals(prompt, null);
-}, 'getLexiconPrompt returns null for empty string');
-
-// =============================================================================
-// Combined Prompt Generation
+// generatePrompt: description is NOT folded in
 // =============================================================================
 
 test(() => {
   const el = createLLMElement('div', {
-    'wam-intent-category': 'quote',
-    'wam-intent-importance': 'high'
+    'wam-intent-description': 'A cited passage from the annual report.'
   });
+  // description is descriptive prose, not a prompt or instruction.
   const prompt = el.wamIntent.generatePrompt();
-  // Should include both category prompt and importance prompt
-  assert_true(prompt.includes(LEXICON_CATEGORIES['quote']) ||
-              prompt.includes(IMPORTANCE_PROMPTS['high']));
-}, 'Combined category and importance generates composite prompt');
+  assert_equals(prompt, '');
+}, 'generatePrompt ignores wam-intent-description (description alone yields empty)');
 
 test(() => {
   const el = createLLMElement('div', {
-    'wam-intent-category': 'code-block',
-    'wam-intent-tone': 'formal'
+    'wam-intent-category': 'summary',
+    'wam-intent-description': 'A distinctive verbatim description sentence.'
   });
   const prompt = el.wamIntent.generatePrompt();
-  // Should include category prompt (lexicon takes precedence over tone template)
-  assert_true(prompt.includes(LEXICON_CATEGORIES['code-block']) ||
-              prompt.includes('formal'));
-}, 'Category with tone generates appropriate prompt');
+  assert_false(prompt.includes('A distinctive verbatim description sentence.'),
+    'description text is not folded into the generated prompt');
+  assert_true(prompt.includes(LEXICON_CATEGORIES['summary']));
+}, 'generatePrompt does not fold wam-intent-description into the framing');
 
 // =============================================================================
-// Entity Reference
+// description is delivered verbatim
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('span', {
-    'wam-intent-entity': 'https://www.wikidata.org/wiki/Q42'
-  });
-  el.textContent = 'Douglas Adams';
-  const prompt = el.wamIntent.generatePrompt();
-  // Entity should be appended as reference anchor
-  assert_true(prompt.includes('https://www.wikidata.org/wiki/Q42') ||
-              prompt.includes('Entity Reference'));
-}, 'Entity URI is included in prompt generation');
+  const value = 'This element quotes §230, verbatim and unmodified.';
+  const el = createLLMElement('div', { 'wam-intent-description': value });
+  assert_equals(el.wamIntent.description, value);
+}, 'wam-intent-description is exposed verbatim');
 
 // =============================================================================
 // No Intent Attributes
@@ -229,27 +245,5 @@ test(() => {
   const el = createLLMElement('div', {});
   const prompt = el.wamIntent.generatePrompt();
   assert_equals(prompt, '');
-}, 'Element with no intent attributes generates empty prompt');
-
-// =============================================================================
-// Whitespace Handling
-// =============================================================================
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': '  quote  ' });
-  const prompt = el.wamIntent.generatePrompt();
-  // Should normalize whitespace
-  assert_true(prompt.length > 0);
-}, 'Category with extra whitespace is normalized');
-
-// =============================================================================
-// Case Sensitivity
-// =============================================================================
-
-test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'SUMMARY' });
-  // Lexicon lookup should be case-insensitive
-  const isLexicon = el.wamIntent.isLexiconCategory();
-  assert_true(isLexicon);
-}, 'Lexicon lookup is case-insensitive');
+}, 'Element with no intent attributes generates an empty prompt');
 </script>

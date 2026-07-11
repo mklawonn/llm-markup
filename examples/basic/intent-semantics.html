@@ -135,45 +135,24 @@ function greet(name) {
 </section>
 
 <!--
-  CUSTOM INSTRUCTION
-  Override all other intent processing with explicit instruction.
+  DESCRIPTIVE CONTEXT
+  wam-intent-description characterizes an element for the LLM the way alt text
+  characterizes an image. It is descriptive prose, not a prompt or instruction.
 -->
 <section>
-  <h2>Custom Instructions</h2>
+  <h2>Descriptive Context</h2>
 
-  <div wam-intent-instruction="Translate all technical terms into plain English suitable for a general audience">
+  <div wam-intent-description="Technical API reference written for developers; contains unexplained jargon.">
     <p>
       The API endpoint utilizes RESTful architecture with OAuth 2.0
       authentication and returns JSON-formatted responses.
     </p>
   </div>
 
-  <div wam-intent-instruction="Respond only in bullet points">
+  <div wam-intent-description="Marketing feature list; promotional tone, not independently verified.">
     <p>
       Our product offers fast performance, easy setup, 24/7 support,
       and a 30-day money-back guarantee.
-    </p>
-  </div>
-</section>
-
-<!--
-  TONE AND OUTPUT FORMAT (Phase 3)
-  Control response style and format.
--->
-<section>
-  <h2>Tone and Format</h2>
-
-  <div wam-intent-tone="formal" wam-intent-output="executive-summary">
-    <p>
-      Quarterly revenue increased 15% year-over-year, driven by
-      strong performance in the enterprise segment.
-    </p>
-  </div>
-
-  <div wam-intent-tone="friendly" wam-intent-output="conversational">
-    <p>
-      Hey there! Just wanted to let you know about some cool new
-      features we've added this month.
     </p>
   </div>
 </section>
@@ -188,7 +167,7 @@ function greet(name) {
   <article
     wam-intent-category="api-spec"
     wam-intent-importance="high"
-    wam-intent-instruction="When explaining, provide curl examples">
+    wam-intent-description="Endpoint reference; request/response bodies shown as code.">
 
     <h3>POST /api/users</h3>
     <p>Creates a new user account.</p>

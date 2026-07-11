@@ -12,16 +12,6 @@ Markup Shorthands: markdown yes
 
 # Namespaces and Attributes
 
-## The WAM-Intent Namespace
-
-The `wam-intent` namespace defines soft constraints and semantic signals that help the User Agent construct a deterministic context for the LLM. Unlike policy attributes, these do not strictly enforce visibility or mutability by default, but provide metadata that can be targeted by policies.
-
-### The wam-policy-license attribute
-Specifies the usage license for the content, acting as a policy macro that enforces rights and restrictions.
-
-*   **Syntax:** `wam-policy-license="<SPDX-Identifier>"`
-*   **Purpose:** Machine-readable declaration of rights (e.g., `CC-BY-4.0`, `MIT`, `GPL-3.0`). The User Agent MUST enforce the terms associated with the license (e.g., restricting commercial use, requiring `wam-provenance-citation`, or enforcing copyleft on output).
-
 ## The WAM-Provenance Namespace
 
 The `wam-provenance` namespace functions as the DOM-visible face of the **Record phase** in the Tool Lifecycle Model (§11). After every successful mutation tool call, the User Agent MUST update the target element's provenance attributes and write a corresponding Provenance Ledger entry as a single atomic operation. The attributes in this namespace serve a dual purpose: they are readable by authors and page scripts as an interchange format, and they are the authoritative input to the `wam_inspect_provenance` MCP tool. The User Agent is always the **append authority** — authors MUST NOT modify these attributes after initial page load; any such modification constitutes a tamper event (§9.5).
@@ -138,17 +128,19 @@ Defines the role of an element within a multi-step process.
 *   **Tool availability signal:** The User Agent MUST expose the `wam_invoke` tool with the `stage` parameter constrained to the value of this attribute. Workflow values provide the orchestrating LLM with a process-aware interaction surface, enabling it to call `wam_invoke` with awareness of where this element sits in a multi-step flow.
 *   **Note:** `wam_invoke` is only meaningful when `wam-policy-output` permits `interaction`.
 
-The `wam-policy` namespace defines hard constraints that a conforming User Agent MUST enforce. These are split into three primary attributes to govern the flow of information and mutations.
+## The WAM-Policy Namespace
+
+The `wam-policy` namespace defines hard constraints that a conforming User Agent MUST enforce. These are split into three primary attributes governing the flow of information and mutations, plus a `wam-policy-license` macro that expands into implicit constraints.
 
 ### The wam-policy-input attribute
 Governs the flow of data from the DOM to the Language Model (Visibility). This attribute accepts a **space-separated list** of allowed information channels. The User Agent MUST construct the context using the union of these channels.
 
-*   **`none` (Default):** The node is completely hidden from the LLM.
+*   **`none`:** The node is completely hidden from the LLM.
 *   **`structure`:** The LLM may see the element and its attributes (subject to filtering), but not its text content or children.
 *   **`text`:** The LLM may see the text content of the node.
 *   **`attributes`:** The LLM may see the attributes of the node.
 *   **`media`:** The LLM may see media content (images, audio, video).
-*   **`all`:** Shorthand for `structure text attributes media`.
+*   **`all` (Default):** Shorthand for `structure text attributes media`. When no `wam-policy-input` attribute applies (locally, by inheritance, or by global policy), a node is fully visible (§4.8).
 
 **Example:** `wam-policy-input="structure text"` creates a "Masked" view where the structure and text are visible, but attributes (like PII in `data-user-id`) are hidden.
 
@@ -177,6 +169,12 @@ Governs the persistence of interaction data (Retention). This attribute accepts 
 *   **`training`:** Data may be used to train or fine-tune the global model.
 
 **Example:** `wam-policy-memory="session user"` allows personalization but prohibits using the data for model training.
+
+### The wam-policy-license attribute
+Specifies the usage license for the content, acting as a policy macro that enforces rights and restrictions. It is resolved into a **License Profile** that caps the Effective Permission Set (§6).
+
+*   **Syntax:** `wam-policy-license="<SPDX-Identifier>"`
+*   **Purpose:** Machine-readable declaration of rights (e.g., `CC-BY-4.0`, `MIT`, `GPL-3.0`). The User Agent MUST enforce the terms associated with the license (e.g., restricting commercial use, requiring `wam-provenance-citation`, or enforcing copyleft on output). See §6 for the normative License Compatibility Matrix.
 
 # Global Policy
 
@@ -1057,14 +1055,18 @@ Steps 3 and 4 MUST complete before step 5 (the live DOM apply) may proceed. The 
 
 #### Layer Token Mapping
 
-| Mutation Type | Layer Token | Examples |
-|--------------|-------------|----------|
-| Text node content | `content` | Rewriting text, summarizing, correcting |
-| `class` or `style` attribute | `style` | Adding highlight class, changing colors |
-| Event handlers, ARIA, form state | `interaction` | Adding onclick, changing aria-expanded |
-| Child node reordering | `topology` | Sorting list items, reordering sections |
-| `data-*` attributes, form values | `data` | Updating data attributes, form autofill |
-| `wam-intent-*` attributes (via `wam_set_intent`) | `intent` | Setting or updating semantic metadata |
+| Mutation Type | Layer Token | Tool | Examples |
+|--------------|-------------|------|----------|
+| Text node content | `content` | `wam_set_content` | Rewriting text, summarizing, correcting |
+| `class` or `style` attribute | `style` | `wam_apply_style` | Adding highlight class, changing colors |
+| Event handlers, ARIA, form state | `interaction` | `wam_set_interaction`, `wam_invoke` | Adding onclick, changing aria-expanded, invoking a control |
+| Child node reordering | `topology` | `wam_reorder_children` | Sorting list items, reordering sections |
+| Inline wrapping of text runs | `topology` | `wam_annotate` | Wrapping a phrase in `<mark>`, linking a term |
+| Node insertion | `topology` | `wam_insert` | Appending a clarifying note, inserting a sibling |
+| `data-*` attributes, form values | `data` | `wam_set_data` | Updating data attributes, form autofill |
+| `wam-intent-*` attributes | `intent` | `wam_set_intent` | Setting or updating semantic metadata |
+
+Annotation and insertion both alter DOM structure without rewriting existing text, and are therefore recorded under the `topology` layer. The `explanation` distinguishes them in the ledger (e.g., `annotation:highlighted-risk` vs. `topology:appended-clarification`).
 
 #### Explanation Format
 

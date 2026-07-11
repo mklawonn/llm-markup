@@ -126,10 +126,10 @@ The specification does require User Agents to provide **provenance inspection UI
 - Not shared across origins
 - Not usable for tracking (random, non-sequential)
 
-**Agent IDs** (`wam-provenance-operation` may include `agentId`): If the LLM provides identification, this is logged. However:
-- This is optional
-- It's author-facing, not user-facing
-- It doesn't identify the human user
+**Model IDs** (Provenance Ledger entries record `orchestratingModelId`, and `generatingModelId` when generation was delegated): the identity of the model(s) that made a change is logged. However:
+- These identify the model/service, not the human user
+- They are author-facing (via provenance inspection), not a cross-site identifier
+- They do not persist beyond the ledger's `wam-policy-memory` scope
 
 ## 2.13 How does this specification distinguish between behavior in first-party and third-party contexts?
 

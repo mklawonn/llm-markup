@@ -74,10 +74,10 @@ Or declared at the document level in the Global Policy, mapping selectors to too
 
 A UA that supports tool intent schemas might process them as follows:
 
-1. During `wam_build_context`, the UA resolves `wam-intent-tool-schema` references and parses the JSON.
+1. During session initialization (context discovery, spec §12.1), the UA resolves `wam-intent-tool-schema` references and parses the JSON.
 2. The tool schema is included in the Mutable Element Manifest entry for the container element, alongside the standard per-element tool listings.
 3. The LLM receives both the composite tool description and the individual per-element tools in the manifest. It may use either interface — the composite schema for planning and parameter mapping, or the individual tools for direct execution.
-4. If the LLM invokes the composite tool, the UA decomposes the call into individual WAM mutation and interaction tool calls, each passing through the standard Gate → Execute → Record → Commit lifecycle.
+4. If the LLM invokes the composite tool, the UA decomposes the call into individual WAM mutation and interaction tool calls, each passing through the standard Verify → Execute → Record → Commit lifecycle (spec §13.3).
 5. Policy enforcement is unchanged. The tool schema cannot expand permissions; it can only describe what is already permitted by `wam-policy-output`.
 
 ## Trust Model
@@ -162,7 +162,7 @@ Tool intent schemas interact with but do not replace existing WAM mechanisms:
 
 - **`wam-intent-function`** remains the gate for `wam_invoke`. A tool schema without `wam-intent-function` and `wam-policy-output="interaction"` on the container does not expose any new tools.
 - **`wam-intent-workflow`** continues to describe multi-step process roles. A tool schema might reference workflow stages but does not override their semantics.
-- **`wam-intent-instruction`** provides per-element custom instructions. A tool schema provides container-level composite descriptions. When both are present on the same element, `wam-intent-instruction` takes precedence for scoped calls, while the tool schema informs composite tool presentation.
+- **`wam-intent-description`** provides per-element descriptive prose (what an element is, characterized rather than directed). A tool schema provides a container-level composite description of how an interactive surface works as a whole. The two are complementary: a UA MAY use both — the element description for local context and the tool schema for composite tool presentation.
 - **`wam-policy-output`** remains the hard gate. A tool schema is invisible to the LLM if no mutation or interaction tools are permitted on the element.
 
 ## Open Questions
@@ -185,6 +185,6 @@ This appendix is exploratory. Several design questions remain open for community
 
 - [Use Case: Form as Composite Tool](./use-cases/form-as-tool.md) — a worked example of tool intent in a flight search form.
 - [Use Case: Secure Form Autofill](./use-cases/form-autofill.md) — how `data` policy enables form filling without tool schemas.
-- §8.5 of the specification — Group B tool availability rules for `wam_invoke`.
-- §12.3 of the specification — Interaction tool gating.
+- §8.1 of the specification — `wam_invoke` gating rules.
+- §12.4 of the specification — Interaction tool gating.
 - [Model Context Protocol](https://modelcontextprotocol.io) — the MCP specification.

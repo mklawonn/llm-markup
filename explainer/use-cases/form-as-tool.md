@@ -107,10 +107,10 @@ The site author provides an advisory tool schema that describes the form as a si
 
 The tool schema is **advisory intent**, not a policy gate. The UA processes it as follows:
 
-1. **Discovery**: During `wam_build_context`, the UA encounters the `wam-intent-tool-schema` attribute and resolves the referenced `<script type="application/wam-tool+json">` block.
+1. **Discovery**: During session initialization (context discovery, spec §12.1), the UA encounters the `wam-intent-tool-schema` attribute and resolves the referenced `<script type="application/wam-tool+json">` block.
 2. **Manifest enrichment**: The Mutable Element Manifest entry for `#flight-search` includes the tool schema alongside the standard `available_tools`, `intent`, and `provenance` fields. The individual field-level entries (`wam_set_data` for each input, `wam_invoke` for the button) remain present as before.
 3. **LLM context**: The orchestrating LLM receives both the composite tool description ("search_flights" with typed parameters) and the individual per-element tools. It may choose to use either interface.
-4. **Execution**: If the LLM uses the composite tool description, the UA decomposes the call into individual `wam_set_data` and `wam_invoke` operations, each subject to normal Gate → Execute → Record → Commit processing.
+4. **Execution**: If the LLM uses the composite tool description, the UA decomposes the call into individual `wam_set_data` and `wam_invoke` operations, each subject to normal Verify → Execute → Record → Commit processing (spec §13.3).
 
 ### Outcome
 

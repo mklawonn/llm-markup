@@ -95,9 +95,14 @@ WAM-Policy: {
 **Output (Mutability):**
 - `readonly` - No modifications allowed (default)
 - `style` - Can modify class/style only
+- `interaction` - Can modify event handlers, ARIA, and form state
+- `layout` - Can reorder child nodes
 - `annotation` - Can wrap text in inline elements
 - `content` - Can modify text content
-- `mutable` - Full modification allowed
+- `data` - Can modify form values, `data-*`, and JSON-LD payloads
+- `append` - Can insert new nodes
+- `intent` - Can set/update `wam-intent-*` metadata
+- `mutable` - Full modification allowed (all of the above)
 
 **Memory (Retention):**
 - `none` - Ephemeral only (default)

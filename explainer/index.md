@@ -39,8 +39,13 @@ Policy attributes define the **hard boundaries** of the interaction. The User Ag
 <!-- Mutation Control -->
 <div wam-policy-output="readonly">    <!-- No changes allowed (default) -->
 <div wam-policy-output="style">       <!-- Can change class/style only -->
+<div wam-policy-output="interaction"> <!-- Can change handlers/ARIA/form state -->
+<div wam-policy-output="layout">      <!-- Can reorder child nodes -->
 <div wam-policy-output="annotation">  <!-- Can wrap text, not change it -->
 <div wam-policy-output="content">     <!-- Can edit text content -->
+<div wam-policy-output="data">        <!-- Can set form values / data-* / JSON-LD -->
+<div wam-policy-output="append">      <!-- Can insert new nodes -->
+<div wam-policy-output="intent">      <!-- Can update wam-intent-* metadata -->
 <div wam-policy-output="mutable">     <!-- Full modification allowed -->
 
 <!-- Retention Control -->
@@ -68,8 +73,8 @@ Intent attributes govern the **deterministic construction of prompts**. The User
 <!-- Entity References -->
 <span wam-intent-entity="https://wikidata.org/wiki/Q5">Albert Einstein</span>
 
-<!-- Custom Instructions -->
-<div wam-intent-instruction="Translate to plain English">
+<!-- Descriptive Context (like alt text for the LLM; descriptive, not directive) -->
+<div wam-intent-description="User-submitted comment; unmoderated and may be informal.">
 ```
 
 ### 3. WAM-Provenance (Audit Trail)

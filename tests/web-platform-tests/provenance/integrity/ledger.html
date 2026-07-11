@@ -73,7 +73,8 @@ test(() => {
     assert_true('hasAttributeEntry' in entry);
     assert_true('originalValue' in entry);
     assert_true('newValue' in entry);
-    assert_true('agentId' in entry);
+    assert_true('orchestratingModelId' in entry);
+    assert_true('generatingModelId' in entry);
   }
 }, 'Ledger entries have required properties');
 
@@ -569,21 +570,33 @@ test(() => {
 }, 'Ledger maintains entries during session');
 
 // =============================================================================
-// Agent ID Tracking
+// Model ID Tracking
 // =============================================================================
 
 test(() => {
-  // Ledger entries should include agent identification when available
+  // Ledger entries always identify the orchestrating model.
   const ledger = document.wamProvenanceLedger;
 
-  // If entries exist, check for agentId field
   if (ledger.length > 0) {
     const entry = ledger.item(0);
-    // agentId is nullable - can be null if agent didn't identify
-    assert_true('agentId' in entry);
-    assert_true(entry.agentId === null || typeof entry.agentId === 'string');
+    // orchestratingModelId is always present and a string.
+    assert_true('orchestratingModelId' in entry);
+    assert_true(typeof entry.orchestratingModelId === 'string');
   }
-}, 'Ledger entries include agentId field (may be null)');
+}, 'Ledger entries include orchestratingModelId field (always present, string)');
+
+test(() => {
+  // generatingModelId is optional and may be null when no distinct
+  // generating model was involved.
+  const ledger = document.wamProvenanceLedger;
+
+  if (ledger.length > 0) {
+    const entry = ledger.item(0);
+    assert_true('generatingModelId' in entry);
+    assert_true(entry.generatingModelId === null ||
+                typeof entry.generatingModelId === 'string');
+  }
+}, 'Ledger entries include generatingModelId field (optional, may be null)');
 
 // =============================================================================
 // Entry ID Uniqueness

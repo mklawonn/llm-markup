@@ -17,7 +17,7 @@ The website owner has marked up the code block using the `wam-policy` and `wam-p
 ```html
 <pre 
   wam-policy-license="GPL-3.0" 
-  wam-provenance-attribution="Jane Doe, 2024"
+  wam-provenance-citation="Jane Doe, 2024"
 >
   function complexAlgo(x) { ... }
 </pre>

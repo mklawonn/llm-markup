@@ -98,7 +98,7 @@ const VALID_INPUT_TOKENS = ['none', 'structure', 'text', 'attributes', 'media', 
  */
 const VALID_OUTPUT_TOKENS = [
   'readonly', 'style', 'interaction', 'layout',
-  'annotation', 'content', 'data', 'append', 'mutable'
+  'annotation', 'content', 'data', 'append', 'intent', 'mutable'
 ];
 
 /**
@@ -153,19 +153,17 @@ const LEXICON_CATEGORIES = {
 const FALLBACK_TEMPLATES = {
   category: 'Treat the following content as a(n) [value].',
   function: 'Use this control to [value].',
-  workflow: '(Workflow Stage: [value])',
-  output: 'Format your response as [value].',
-  tone: 'Adopt a(n) [value] tone.'
+  workflow: '(Workflow Stage: [value])'
 };
 
 /**
  * Importance level prompts
  */
 const IMPORTANCE_PROMPTS = {
-  critical: 'Pay maximum attention to the following content. It is essential for the user\'s task.',
-  high: 'Prioritize this content.',
+  critical: 'Pay maximum attention to this element. It is essential for the user\'s task.',
+  high: 'Prioritize this element.',
   normal: '',
-  low: 'This content is supplementary. You may ignore it if context is limited.',
+  low: 'This element is supplementary. You may skip it if context is limited.',
   background: 'This is background information only. Do not focus on it unless explicitly asked.'
 };
 
