@@ -100,7 +100,7 @@ script.src = '/tests/web-platform-tests/resources/web-agent-markup-helpers.js';
 document.head.appendChild(script);
 
 // Create test elements
-const el = createLLMElement('div', {
+const el = createWAMElement('div', {
   'wam-policy-input': 'structure text',
   'wam-policy-output': 'annotation'
 });
@@ -160,7 +160,7 @@ Verify document-level policies:
 
 ```javascript
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'style annotation'
   });
 
@@ -174,7 +174,7 @@ test(() => {
 
 ```javascript
 async_test(t => {
-  document.onllmprovenancechange = t.step_func_done(event => {
+  document.onwamprovenancechange = t.step_func_done(event => {
     assert_equals(event.layer, 'content');
     assert_true(event.explanation.length > 0);
   });
@@ -187,7 +187,7 @@ async_test(t => {
 
 ```javascript
 // Create elements with LLM attributes
-const el = createLLMElement('div', {
+const el = createWAMElement('div', {
   'wam-policy-input': 'structure text',
   'wam-intent-category': 'summary'
 });

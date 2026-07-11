@@ -16,7 +16,7 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   const violation = el.checkMutationPermission('style');
   assert_not_equals(violation, null, 'Should return violation object');
   assert_equals(violation.violationType, 'permission-denied');
@@ -24,13 +24,13 @@ test(() => {
 }, 'checkMutationPermission returns violation for denied permission');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style' });
   const violation = el.checkMutationPermission('style');
   assert_equals(violation, null, 'Should return null for allowed permission');
 }, 'checkMutationPermission returns null for allowed permission');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'mutable' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'mutable' });
   for (const token of VALID_OUTPUT_TOKENS) {
     if (token !== 'readonly') {
       const violation = el.checkMutationPermission(token);
@@ -44,14 +44,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style' });
   assert_equals(el.checkMutationPermission('style'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
   assert_not_equals(el.checkMutationPermission('data'), null);
 }, "'style' token allows style, blocks content and data");
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'style',
     'class': 'original'
   });
@@ -65,7 +65,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'content' });
   assert_equals(el.checkMutationPermission('content'), null);
   assert_not_equals(el.checkMutationPermission('style'), null);
   assert_not_equals(el.checkMutationPermission('append'), null);
@@ -76,7 +76,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'annotation' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'annotation' });
   assert_equals(el.checkMutationPermission('annotation'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
 }, "'annotation' token allows wrapping but not text modification");
@@ -86,7 +86,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'layout' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'layout' });
   assert_equals(el.checkMutationPermission('layout'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
   assert_not_equals(el.checkMutationPermission('append'), null);
@@ -97,7 +97,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'data' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'data' });
   assert_equals(el.checkMutationPermission('data'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
 }, "'data' token allows data attributes but not text content");
@@ -107,7 +107,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'append' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'append' });
   assert_equals(el.checkMutationPermission('append'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
   assert_not_equals(el.checkMutationPermission('layout'), null);
@@ -118,7 +118,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'interaction' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'interaction' });
   assert_equals(el.checkMutationPermission('interaction'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
 }, "'interaction' token allows behavioral layer modifications");
@@ -128,7 +128,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   for (const token of VALID_OUTPUT_TOKENS) {
     if (token !== 'readonly') {
       const violation = el.checkMutationPermission(token);
@@ -142,14 +142,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style annotation' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style annotation' });
   assert_equals(el.checkMutationPermission('style'), null);
   assert_equals(el.checkMutationPermission('annotation'), null);
   assert_not_equals(el.checkMutationPermission('content'), null);
 }, 'Combined tokens grant union of permissions');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'content data append' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'content data append' });
   assert_equals(el.checkMutationPermission('content'), null);
   assert_equals(el.checkMutationPermission('data'), null);
   assert_equals(el.checkMutationPermission('append'), null);
@@ -161,7 +161,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   const violation = el.checkMutationPermission('content');
 
   assert_true('target' in violation);
@@ -172,7 +172,7 @@ test(() => {
 }, 'Violation object has required properties');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   const violation = el.checkMutationPermission('content');
 
   assert_equals(violation.target, el);
@@ -182,7 +182,7 @@ test(() => {
 }, 'Violation object properties have correct values');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   const violation = el.checkMutationPermission('content');
   const json = violation.toJSON();
 
@@ -196,7 +196,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('a', {
+  const el = createWAMElement('a', {
     'wam-policy-output': 'content',
     'href': 'https://example.com'
   });
@@ -207,7 +207,7 @@ test(() => {
 }, 'Semantic payload attributes are protected even with content permission');
 
 test(() => {
-  const el = createLLMElement('img', {
+  const el = createWAMElement('img', {
     'wam-policy-output': 'style content',
     'src': 'image.png'
   });
@@ -217,7 +217,7 @@ test(() => {
 }, 'src attribute requires mutable permission');
 
 test(() => {
-  const el = createLLMElement('form', {
+  const el = createWAMElement('form', {
     'wam-policy-output': 'data',
     'action': '/submit'
   });
@@ -231,7 +231,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-ND',
     'wam-policy-output': 'content'
   });

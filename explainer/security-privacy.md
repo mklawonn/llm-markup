@@ -220,5 +220,5 @@ A: The `wam-provenance-operation` attribute and Provenance Ledger provide mandat
 A: The User Agent is the enforcement authority:
 1. Mutations are validated against `wam-policy-output` before application
 2. Unauthorized mutations are blocked, reverted, or flagged
-3. Integrity violations trigger `llmintegrityviolation` events
+3. Integrity violations trigger `wamintegrityviolation` events
 4. The specification defines `flag`, `warn`, `block`, `revert`, and `report` response actions

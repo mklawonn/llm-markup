@@ -16,17 +16,17 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   assert_equals(el.wamPolicy.licenseAttribute, 'MIT');
 }, 'License attribute value is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   assert_equals(el.wamPolicy.licenseAttribute, 'CC-BY-4.0');
 }, 'SPDX identifier with version is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0-or-later' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0-or-later' });
   assert_equals(el.wamPolicy.licenseAttribute, 'GPL-3.0-or-later');
 }, 'Complex SPDX identifier is parsed correctly');
 
@@ -35,14 +35,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-ND' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-ND' });
   const profile = el.wamPolicy.licenseProfile;
   assert_not_equals(profile, null, 'License profile should be resolved');
   assert_equals(profile.spdxIdentifier, 'CC-BY-ND');
 }, 'CC-BY-ND license profile is resolved');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_not_equals(profile, null);
   assert_true(profile.allowedOutputTokens.includes('mutable') ||
@@ -51,7 +51,7 @@ test(() => {
 }, 'CC0/Public Domain allows full mutability');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-ND' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-ND' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.allowedOutputTokens.includes('readonly'));
   assert_true(profile.allowedOutputTokens.includes('annotation'));
@@ -60,13 +60,13 @@ test(() => {
 }, 'CC-BY-ND restricts to readonly and annotation');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCopyleft);
 }, 'GPL licenses are marked as copyleft');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.isCopyleft);
 }, 'MIT license is not copyleft');
@@ -76,19 +76,19 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.requiresAttribution);
 }, 'CC-BY licenses require attribution');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.requiresAttribution);
 }, 'CC0 does not require attribution');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.requiresAttribution);
 }, 'MIT license requires attribution');
@@ -98,7 +98,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-ND',
     'wam-policy-output': 'mutable'
   });
@@ -108,7 +108,7 @@ test(() => {
 }, 'License profile restricts explicit mutable permission');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC0',
     'wam-policy-output': 'style'
   });
@@ -118,7 +118,7 @@ test(() => {
 }, 'Explicit output restriction intersects with permissive license');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-ND',
     'wam-policy-output': 'annotation'
   });
@@ -131,7 +131,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'UNKNOWN-LICENSE' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'UNKNOWN-LICENSE' });
   // Unknown license should be handled gracefully
   // Could either return null profile or a conservative default
   const profile = el.wamPolicy.licenseProfile;
@@ -140,7 +140,7 @@ test(() => {
 }, 'Unknown license identifier is handled gracefully');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': '' });
+  const el = createWAMElement('div', { 'wam-policy-license': '' });
   assert_equals(el.wamPolicy.licenseProfile, null);
 }, 'Empty license attribute results in null profile');
 
@@ -149,7 +149,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   const profile = el.wamPolicy.licenseProfile;
   if (profile && profile.licenseName) {
     assert_true(profile.licenseName.includes('MIT'));
@@ -161,13 +161,13 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamPolicy.licenseAttribute, null);
   assert_equals(el.wamPolicy.licenseProfile, null);
 }, 'Element without license attribute has null profile');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'content' });
   // Without license, explicit output should apply fully
   assert_true(el.wamPolicy.hasOutputPermission('content'));
 }, 'Output permissions apply fully without license restriction');
@@ -177,19 +177,19 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.commercialUse);
 }, 'CC-BY-4.0 allows commercial use');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-NC-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-NC-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.commercialUse);
 }, 'CC-BY-NC-4.0 does not allow commercial use');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.commercialUse);
 }, 'MIT allows commercial use');
@@ -199,19 +199,19 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-SA-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-SA-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.shareAlike);
 }, 'CC-BY-SA-4.0 has ShareAlike requirement');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.shareAlike);
 }, 'CC-BY-4.0 does not have ShareAlike requirement');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0-only' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0-only' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.shareAlike);
   assert_true(profile.isCopyleft);
@@ -222,7 +222,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC0-1.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC0-1.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.requiresAttribution);
   assert_true(profile.commercialUse);
@@ -230,7 +230,7 @@ test(() => {
 }, 'CC0-1.0 has no restrictions');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'Unlicense' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'Unlicense' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.requiresAttribution);
   assert_true(profile.allowedOutputTokens.includes('mutable'));
@@ -241,7 +241,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'proprietary' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'proprietary' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.allowedOutputTokens.includes('readonly'));
   assert_false(profile.allowedOutputTokens.includes('mutable'));
@@ -249,7 +249,7 @@ test(() => {
 }, 'proprietary restricts to readonly only');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'all-rights-reserved' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'all-rights-reserved' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.allowedOutputTokens.includes('readonly'));
   assert_equals(profile.allowedOutputTokens.length, 1);
@@ -260,14 +260,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'BSD-2-Clause' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'BSD-2-Clause' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.requiresAttribution);
   assert_true(profile.allowedOutputTokens.includes('mutable'));
 }, 'BSD-2-Clause allows mutable with attribution');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'BSD-3-Clause' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'BSD-3-Clause' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.requiresAttribution);
   assert_false(profile.isCopyleft);
@@ -278,7 +278,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'Apache-2.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'Apache-2.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.requiresAttribution);
   assert_true(profile.commercialUse);
@@ -291,14 +291,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'LGPL-3.0-only' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'LGPL-3.0-only' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCopyleft);
   assert_true(profile.allowedOutputTokens.includes('mutable'));
 }, 'LGPL-3.0 is copyleft but allows mutable');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'AGPL-3.0-only' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'AGPL-3.0-only' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCopyleft);
 }, 'AGPL-3.0 is copyleft');
@@ -308,7 +308,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCompoundExpression);
   assert_true(profile.componentLicenses.includes('MIT'));
@@ -316,7 +316,7 @@ test(() => {
 }, 'AND expression is parsed as compound');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   // Both allow mutable, so intersection allows mutable
   assert_true(profile.allowedOutputTokens.includes('mutable'));
@@ -325,7 +325,7 @@ test(() => {
 }, 'AND expression uses intersection for tokens');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-ND-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT AND CC-BY-ND-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   // MIT allows mutable, CC-BY-ND allows readonly+annotation
   // Intersection: readonly, annotation (most restrictive)
@@ -338,13 +338,13 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0-only OR MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0-only OR MIT' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCompoundExpression);
 }, 'OR expression is parsed as compound');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0-only OR MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0-only OR MIT' });
   const profile = el.wamPolicy.licenseProfile;
   // OR allows choosing less restrictive, so mutable is available
   assert_true(profile.allowedOutputTokens.includes('mutable'));
@@ -355,7 +355,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-2.0-only WITH Classpath-exception-2.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-2.0-only WITH Classpath-exception-2.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCompoundExpression || profile.spdxIdentifier.includes('WITH'));
 }, 'WITH exception is recognized');
@@ -365,7 +365,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': '(MIT OR Apache-2.0) AND CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': '(MIT OR Apache-2.0) AND CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCompoundExpression);
 }, 'Parenthesized expression is parsed');
@@ -375,7 +375,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'UNKNOWN-LICENSE-XYZ' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'UNKNOWN-LICENSE-XYZ' });
   const profile = el.wamPolicy.licenseProfile;
   // Unknown licenses should be handled conservatively
   if (profile !== null) {
@@ -389,7 +389,7 @@ test(() => {
 }, 'Unknown license uses conservative defaults');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'LicenseRef-MyCompany' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'LicenseRef-MyCompany' });
   const profile = el.wamPolicy.licenseProfile;
   // LicenseRef-* is a valid SPDX pattern for custom licenses
   if (profile !== null) {
@@ -402,13 +402,13 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'MIT' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'MIT' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isRecognized);
 }, 'MIT is a recognized license');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isRecognized);
 }, 'CC-BY-4.0 is a recognized license');
@@ -418,13 +418,13 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'Apache-2.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'Apache-2.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.licenseName.includes('Apache'));
 }, 'Apache-2.0 has correct license name');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-3.0-only' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-3.0-only' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.licenseName.includes('GNU') || profile.licenseName.includes('GPL'));
 }, 'GPL-3.0-only has correct license name');
@@ -434,8 +434,8 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el3 = createLLMElement('div', { 'wam-policy-license': 'CC-BY-3.0' });
-  const el4 = createLLMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
+  const el3 = createWAMElement('div', { 'wam-policy-license': 'CC-BY-3.0' });
+  const el4 = createWAMElement('div', { 'wam-policy-license': 'CC-BY-4.0' });
   const profile3 = el3.wamPolicy.licenseProfile;
   const profile4 = el4.wamPolicy.licenseProfile;
   // Both versions should have same basic permissions
@@ -446,7 +446,7 @@ test(() => {
 }, 'CC-BY version 3.0 and 4.0 have same permissions');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'GPL-2.0-or-later' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'GPL-2.0-or-later' });
   const profile = el.wamPolicy.licenseProfile;
   assert_true(profile.isCopyleft);
   assert_true(profile.spdxIdentifier.includes('or-later'));
@@ -457,7 +457,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-NC-4.0',
     'wam-policy-output': 'mutable'
   });
@@ -473,7 +473,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-ND-4.0',
     'wam-policy-output': 'content'
   });
@@ -483,7 +483,7 @@ test(() => {
 }, 'ND license strictly prevents content modification');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-license': 'CC-BY-NC-ND-4.0' });
+  const el = createWAMElement('div', { 'wam-policy-license': 'CC-BY-NC-ND-4.0' });
   const profile = el.wamPolicy.licenseProfile;
   assert_false(profile.commercialUse);
   assert_true(profile.allowedOutputTokens.includes('readonly'));

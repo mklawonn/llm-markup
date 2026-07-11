@@ -46,7 +46,7 @@ test(() => {
   const shadow = host.attachShadow({ mode: 'open' });
 
   assert_false(shadow.wamPolicyInherits, 'Default shadow root does not inherit');
-  assert_array_equals(shadow.llmInheritedNamespaces, [], 'No inherited namespaces');
+  assert_array_equals(shadow.wamInheritedNamespaces, [], 'No inherited namespaces');
 }, 'ShadowRoot.wamPolicyInherits is false by default');
 
 // =============================================================================
@@ -83,7 +83,7 @@ test(() => {
   shadow.appendChild(inner);
 
   assert_array_equals_unordered(
-    shadow.llmInheritedNamespaces,
+    shadow.wamInheritedNamespaces,
     ['input', 'memory'],
     'Only specified namespaces inherited'
   );
@@ -384,19 +384,19 @@ test(() => {
     wamPolicyInherit: true
   });
 
-  const inherited = shadow.llmInheritedPolicy;
+  const inherited = shadow.wamInheritedPolicy;
   assert_not_equals(inherited, null, 'Has inherited policy');
   assert_true(inherited.hasOutputPermission('style'));
   assert_true(inherited.hasOutputPermission('content'));
-}, 'ShadowRoot.llmInheritedPolicy returns inherited policy');
+}, 'ShadowRoot.wamInheritedPolicy returns inherited policy');
 
 test(() => {
   const host = document.createElement('div');
   const shadow = host.attachShadow({ mode: 'open' });
 
-  const inherited = shadow.llmInheritedPolicy;
+  const inherited = shadow.wamInheritedPolicy;
   assert_equals(inherited, null, 'No inherited policy without opt-in');
-}, 'ShadowRoot.llmInheritedPolicy is null without inheritance');
+}, 'ShadowRoot.wamInheritedPolicy is null without inheritance');
 
 test(() => {
   const host = document.createElement('div');
@@ -417,7 +417,7 @@ test(() => {
 }, 'ShadowRoot.getEffectivePolicy computes intersection');
 
 // =============================================================================
-// LLMPolicy Extensions for Shadow DOM
+// WAMPolicy Extensions for Shadow DOM
 // =============================================================================
 
 test(() => {
@@ -431,7 +431,7 @@ test(() => {
 
   assert_true(inner.wamPolicy.hasInheritedPolicy);
   assert_equals(inner.wamPolicy.containingShadowRoot, shadow);
-}, 'LLMPolicy indicates inherited policy and containing shadow root');
+}, 'WAMPolicy indicates inherited policy and containing shadow root');
 
 test(() => {
   const el = document.createElement('div');

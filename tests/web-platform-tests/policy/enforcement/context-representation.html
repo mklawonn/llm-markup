@@ -389,7 +389,7 @@ test(() => {
 }, 'Iframe content is replaced with placeholder');
 
 // =============================================================================
-// LLMContextResult (with metadata)
+// WAMContextResult (with metadata)
 // =============================================================================
 
 test(() => {
@@ -412,7 +412,7 @@ test(() => {
   assert_true('omittedCount' in result);
 
   container.innerHTML = '';
-}, 'includeMetadata returns LLMContextResult object');
+}, 'includeMetadata returns WAMContextResult object');
 
 test(() => {
   const container = document.getElementById('test-container');
@@ -428,23 +428,23 @@ test(() => {
   assert_true(result.redactedTextNodes >= 1);
 
   container.innerHTML = '';
-}, 'LLMContextResult tracks redacted text nodes');
+}, 'WAMContextResult tracks redacted text nodes');
 
 // =============================================================================
 // Placeholder Constants
 // =============================================================================
 
 test(() => {
-  assert_equals(LLMContextPlaceholders.redactedText, '[REDACTED]');
-  assert_equals(LLMContextPlaceholders.imageAlt, '[image]');
-  assert_equals(LLMContextPlaceholders.videoContent, '[video content]');
-  assert_equals(LLMContextPlaceholders.audioContent, '[audio content]');
-  assert_equals(LLMContextPlaceholders.canvasGraphic, '[canvas graphic]');
-  assert_equals(LLMContextPlaceholders.crossOriginContent, '[cross-origin content]');
-}, 'LLMContextPlaceholders has correct values');
+  assert_equals(WAMContextPlaceholders.redactedText, '[REDACTED]');
+  assert_equals(WAMContextPlaceholders.imageAlt, '[image]');
+  assert_equals(WAMContextPlaceholders.videoContent, '[video content]');
+  assert_equals(WAMContextPlaceholders.audioContent, '[audio content]');
+  assert_equals(WAMContextPlaceholders.canvasGraphic, '[canvas graphic]');
+  assert_equals(WAMContextPlaceholders.crossOriginContent, '[cross-origin content]');
+}, 'WAMContextPlaceholders has correct values');
 
 // =============================================================================
-// Element.getLLMContextRepresentation
+// Element.getWAMContextRepresentation
 // =============================================================================
 
 test(() => {
@@ -452,23 +452,23 @@ test(() => {
   container.innerHTML = '<p wam-policy-input="structure text">Hello</p>';
   const p = container.querySelector('p');
 
-  const repr = p.getLLMContextRepresentation();
+  const repr = p.getWAMContextRepresentation();
   assert_true(typeof repr === 'string');
   assert_true(repr.includes('Hello'));
 
   container.innerHTML = '';
-}, 'Element.getLLMContextRepresentation returns string');
+}, 'Element.getWAMContextRepresentation returns string');
 
 test(() => {
   const container = document.getElementById('test-container');
   container.innerHTML = '<p wam-policy-input="none">Hidden</p>';
   const p = container.querySelector('p');
 
-  const repr = p.getLLMContextRepresentation();
+  const repr = p.getWAMContextRepresentation();
   assert_equals(repr, '');
 
   container.innerHTML = '';
-}, 'getLLMContextRepresentation returns empty for hidden elements');
+}, 'getWAMContextRepresentation returns empty for hidden elements');
 
 // =============================================================================
 // Default Visibility

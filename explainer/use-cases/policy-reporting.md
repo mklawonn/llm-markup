@@ -12,7 +12,7 @@ Instead of enforcing the policy immediately, they deploy it in **Audit Mode**.
 ```json
 {
   "report-only": true,
-  "report-to": "https://logs.encyclopedia.org/llm-reports",
+  "report-to": "https://logs.encyclopedia.org/wam-reports",
   "defaults": {
     "wam-policy-output": ["readonly"]
   }

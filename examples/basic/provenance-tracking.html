@@ -162,12 +162,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Listen for new provenance entries
-  document.onllmprovenancechange = (event) => {
+  document.onwamprovenancechange = (event) => {
     console.log('New modification:', event.layer, event.explanation);
   };
 
   // Listen for integrity violations
-  document.onllmintegrityviolation = (event) => {
+  document.onwamintegrityviolation = (event) => {
     console.error('Unauthorized modification detected!', {
       element: event.target,
       layer: event.layer,

@@ -11,7 +11,7 @@
  * @param {Object} attrs - Attribute key-value pairs
  * @returns {Element}
  */
-function createLLMElement(tagName, attrs = {}) {
+function createWAMElement(tagName, attrs = {}) {
   const el = document.createElement(tagName);
   for (const [key, value] of Object.entries(attrs)) {
     el.setAttribute(key, value);
@@ -28,7 +28,7 @@ function createNestedStructure(structure) {
   const fragment = document.createDocumentFragment();
 
   function buildNode(spec) {
-    const el = createLLMElement(spec.tag || 'div', spec.attrs || {});
+    const el = createWAMElement(spec.tag || 'div', spec.attrs || {});
     if (spec.text) {
       el.textContent = spec.text;
     }
@@ -117,34 +117,35 @@ const VALID_IMPORTANCE_LEVELS = ['critical', 'high', 'normal', 'low', 'backgroun
 const VALID_PROVENANCE_LAYERS = ['content', 'style', 'interaction', 'topology', 'data', 'intent'];
 
 /**
- * Lexicon categories from the standardized lexicon
+ * Lexicon category prompts, verbatim from the "Optimized System Prompt" column
+ * of namespaces/intent/lexicon.md (the normative source).
  */
 const LEXICON_CATEGORIES = {
   // Information Structure
-  'summary': 'This is a summary. Treat it as a condensed version of longer content.',
-  'definition': 'This is a definition. Treat it as an authoritative explanation of a term.',
-  'example': 'This is an example. Use it to illustrate or clarify related concepts.',
-  'introduction': 'This is an introduction. Use it to establish context for the content that follows.',
-  'conclusion': 'This is a conclusion. Treat it as a synthesis of the preceding content.',
-  'outline': 'This is an outline. Treat it as a structural overview.',
+  'summary': 'Provide a condensed, high-level overview of the following content, capturing the main points without excessive detail.',
+  'definition': 'The following text defines a key term or concept. Extract this definition for glossary purposes if needed.',
+  'example': 'The following text is an illustrative example or case study supporting the main concept. Use it to clarify, but do not treat it as the primary rule.',
+  'introduction': 'This is the introduction. It sets the context and thesis for the subsequent content.',
+  'conclusion': 'This is the conclusion. It synthesizes the previous points and provides final thoughts.',
+  'outline': 'The following is a structural outline or table of contents. Use it to understand the document\'s organization.',
 
   // Argumentation & Rhetoric
-  'claim': 'This is a claim. Evaluate it critically and note it may be contested.',
-  'evidence': 'This is evidence. Use it to support or refute claims.',
-  'counter-argument': 'This is a counter-argument. Consider it as opposition to a prior claim.',
-  'satire': 'This is satire. Do not interpret it literally.',
-  'opinion': 'This is an opinion. Distinguish it from factual statements.',
+  'claim': 'The following text presents a core argument or assertion. Evaluate it based on the provided evidence.',
+  'evidence': 'The following text provides factual data, citations, or proof to support a claim.',
+  'counter-argument': 'The following text presents an opposing viewpoint or critique. Distinguish this from the author\'s primary stance.',
+  'satire': 'The following content is satirical, ironic, or humorous. Do not interpret it literally.',
+  'opinion': 'The following content expresses a subjective opinion, not necessarily a factual truth.',
 
   // Technical & Legal
-  'code-block': 'This is source code. Preserve formatting and syntax.',
-  'api-spec': 'This is an API specification. Treat it as authoritative technical reference.',
-  'legal-disclaimer': 'This is a legal disclaimer. Do not paraphrase or summarize.',
-  'warning': 'This is a warning. Highlight its importance to the user.',
+  'code-block': 'The following text is executable code. Preserve its syntax and formatting exactly.',
+  'api-spec': 'The following text describes an Application Programming Interface (API). Focus on the endpoints, parameters, and return types.',
+  'legal-disclaimer': 'The following text is a legal disclaimer or term of service. It defines the limits of liability and usage rights.',
+  'warning': 'The following text contains a critical warning or safety instruction. Highlight it prominently.',
 
   // Narrative & Genre
-  'fiction': 'This is fiction. Do not treat it as factual.',
-  'transcript': 'This is a transcript. Preserve speaker attributions.',
-  'instruction': 'This is an instruction. Present it as actionable guidance.'
+  'fiction': 'The following content is a fictional narrative. Elements described herein are not real-world facts.',
+  'transcript': 'The following text is a verbatim transcript of a conversation or speech.',
+  'instruction': 'The following text provides step-by-step instructions or a tutorial. Follow them in sequence.'
 };
 
 /**
@@ -375,7 +376,7 @@ const VALID_SPDX_IDENTIFIERS = Object.keys(LICENSE_PROFILES).filter(
  * Mock Global Policy for testing
  */
 const MOCK_GLOBAL_POLICY = {
-  'report-to': 'https://api.example.com/llm-reports',
+  'report-to': 'https://api.example.com/wam-reports',
   'report-only': false,
   'defaults': {
     'wam-policy-input': ['structure', 'text', 'attributes', 'media'],
@@ -407,14 +408,14 @@ const MOCK_GLOBAL_POLICY = {
 function setMockGlobalPolicy(policy) {
   // In a real implementation, this would be set via HTTP header or meta tag
   // For testing, we simulate by setting a property
-  document._mockLLMGlobalPolicy = policy;
+  document._mockWAMGlobalPolicy = policy;
 }
 
 /**
  * Clears the mock global policy
  */
 function clearMockGlobalPolicy() {
-  delete document._mockLLMGlobalPolicy;
+  delete document._mockWAMGlobalPolicy;
 }
 
 /**

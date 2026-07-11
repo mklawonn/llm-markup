@@ -16,17 +16,17 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session' });
   assert_array_equals(el.wamPolicy.memoryTokens, ['session']);
 }, 'Single memory token is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user' });
   assert_array_equals_unordered(el.wamPolicy.memoryTokens, ['session', 'user']);
 }, 'Multiple space-separated memory tokens are parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'SESSION USER' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'SESSION USER' });
   assert_array_equals_unordered(el.wamPolicy.memoryTokens, ['session', 'user']);
 }, 'Token parsing is case-insensitive');
 
@@ -36,7 +36,7 @@ test(() => {
 
 for (const token of VALID_MEMORY_TOKENS) {
   test(() => {
-    const el = createLLMElement('div', { 'wam-policy-memory': token });
+    const el = createWAMElement('div', { 'wam-policy-memory': token });
     assert_true(
       el.wamPolicy.memoryTokens.includes(token),
       `Token '${token}' should be recognized`
@@ -49,7 +49,7 @@ for (const token of VALID_MEMORY_TOKENS) {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'none' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'none' });
   assert_array_equals(el.wamPolicy.memoryTokens, ['none']);
   assert_false(el.wamPolicy.hasMemoryScope('session'));
   assert_false(el.wamPolicy.hasMemoryScope('user'));
@@ -57,7 +57,7 @@ test(() => {
 }, "'none' token enforces ephemeral processing only");
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   // Per spec: default is 'none' (Strictly Ephemeral)
   assert_true(el.wamPolicy.hasMemoryScope('none'));
 }, "Default memory policy is 'none'");
@@ -67,12 +67,12 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'training' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'training' });
   assert_true(el.wamPolicy.hasMemoryScope('training'));
 }, "'training' token explicitly authorizes model training");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user' });
   // Without 'training', should signal Do-Not-Train
   assert_false(el.wamPolicy.hasMemoryScope('training'));
 }, "Absence of 'training' token implies Do-Not-Train");
@@ -82,14 +82,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user' });
   assert_true(el.wamPolicy.hasMemoryScope('session'));
   assert_true(el.wamPolicy.hasMemoryScope('user'));
   assert_false(el.wamPolicy.hasMemoryScope('training'));
 }, 'Multiple memory scopes can be combined');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'none session' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'none session' });
   // Conflicting tokens: per spec, 'none' should be restrictive
   // But this could also be interpreted as 'session' overriding 'none'
   // Test captures current behavior
@@ -99,7 +99,7 @@ test(() => {
 }, "Conflicting 'none' and other tokens are resolved");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user training' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user training' });
   assert_true(el.wamPolicy.hasMemoryScope('session'));
   assert_true(el.wamPolicy.hasMemoryScope('user'));
   assert_true(el.wamPolicy.hasMemoryScope('training'));
@@ -110,12 +110,12 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'permanent' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'permanent' });
   assert_false(el.wamPolicy.memoryTokens.includes('permanent'));
 }, 'Invalid tokens are ignored');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session invalid user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session invalid user' });
   assert_true(el.wamPolicy.memoryTokens.includes('session'));
   assert_true(el.wamPolicy.memoryTokens.includes('user'));
   assert_false(el.wamPolicy.memoryTokens.includes('invalid'));
@@ -126,7 +126,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session session session' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session session session' });
   const sessionCount = el.wamPolicy.memoryTokens.filter(t => t === 'session').length;
   assert_equals(sessionCount, 1, 'Duplicates are deduplicated');
 }, 'Duplicate tokens are deduplicated');
@@ -136,7 +136,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user' });
   assert_equals(el.wamPolicy.memoryAttribute, 'session user');
 }, 'memoryAttribute reflects the raw attribute value');
 
@@ -145,7 +145,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session user' });
   assert_true(el.wamPolicy.hasMemoryScope('session'));
   assert_true(el.wamPolicy.hasMemoryScope('user'));
   assert_false(el.wamPolicy.hasMemoryScope('training'));
@@ -157,14 +157,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'session' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'session' });
   // Session scope: data may persist until tab/session closes
   assert_true(el.wamPolicy.hasMemoryScope('session'));
   assert_false(el.wamPolicy.hasMemoryScope('user'));
 }, "'session' scope allows temporary context retention");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-memory': 'user' });
+  const el = createWAMElement('div', { 'wam-policy-memory': 'user' });
   // User scope: data may persist in long-term profile
   assert_true(el.wamPolicy.hasMemoryScope('user'));
 }, "'user' scope allows long-term profile storage");

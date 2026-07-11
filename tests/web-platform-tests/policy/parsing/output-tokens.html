@@ -16,22 +16,22 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style' });
   assert_array_equals(el.wamPolicy.outputTokens, ['style']);
 }, 'Single output token is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style annotation content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style annotation content' });
   assert_array_equals_unordered(el.wamPolicy.outputTokens, ['style', 'annotation', 'content']);
 }, 'Multiple space-separated output tokens are parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style  content   data' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style  content   data' });
   assert_array_equals_unordered(el.wamPolicy.outputTokens, ['style', 'content', 'data']);
 }, 'Multiple spaces between tokens are normalized');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'STYLE CONTENT' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'STYLE CONTENT' });
   assert_array_equals_unordered(el.wamPolicy.outputTokens, ['style', 'content']);
 }, 'Token parsing is case-insensitive');
 
@@ -41,7 +41,7 @@ test(() => {
 
 for (const token of VALID_OUTPUT_TOKENS) {
   test(() => {
-    const el = createLLMElement('div', { 'wam-policy-output': token });
+    const el = createWAMElement('div', { 'wam-policy-output': token });
     if (token === 'mutable') {
       assert_true(el.wamPolicy.isMutable, `Token '${token}' grants full access`);
     } else {
@@ -58,14 +58,14 @@ for (const token of VALID_OUTPUT_TOKENS) {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   assert_true(el.wamPolicy.isReadonly);
   assert_false(el.wamPolicy.hasOutputPermission('style'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'readonly' token blocks all mutations");
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   // Per spec: default is readonly
   assert_true(el.wamPolicy.isReadonly);
 }, "Default output policy is 'readonly'");
@@ -75,7 +75,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'mutable' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'mutable' });
   assert_true(el.wamPolicy.isMutable);
   assert_true(el.wamPolicy.hasOutputPermission('style'));
   assert_true(el.wamPolicy.hasOutputPermission('content'));
@@ -84,7 +84,7 @@ test(() => {
 }, "'mutable' token grants all permissions");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly mutable' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly mutable' });
   // 'mutable' should override 'readonly' when both present
   assert_true(el.wamPolicy.isMutable);
 }, "'mutable' overrides 'readonly' when both present");
@@ -94,7 +94,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style annotation' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style annotation' });
   assert_true(el.wamPolicy.hasOutputPermission('style'));
   assert_true(el.wamPolicy.hasOutputPermission('annotation'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
@@ -102,7 +102,7 @@ test(() => {
 }, 'Permission set is union of specified tokens');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'interaction' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'interaction' });
   // 'interaction' implies ability to modify class/style per spec
   assert_true(el.wamPolicy.hasOutputPermission('interaction'));
 }, "'interaction' token grants behavioral layer access");
@@ -112,14 +112,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'invalid-token' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'invalid-token' });
   assert_false(el.wamPolicy.outputTokens.includes('invalid-token'));
   // Should fall back to readonly behavior
   assert_true(el.wamPolicy.isReadonly);
 }, 'Invalid tokens are ignored, falls back to readonly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style invalid content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style invalid content' });
   assert_true(el.wamPolicy.outputTokens.includes('style'));
   assert_true(el.wamPolicy.outputTokens.includes('content'));
   assert_false(el.wamPolicy.outputTokens.includes('invalid'));
@@ -130,7 +130,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style style content style' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style style content style' });
   const styleCount = el.wamPolicy.outputTokens.filter(t => t === 'style').length;
   assert_equals(styleCount, 1, 'Duplicates are deduplicated');
 }, 'Duplicate tokens are deduplicated');
@@ -140,7 +140,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style content' });
   assert_equals(el.wamPolicy.outputAttribute, 'style content');
 }, 'outputAttribute reflects the raw attribute value');
 
@@ -149,7 +149,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style annotation' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style annotation' });
   assert_true(el.wamPolicy.hasOutputPermission('style'));
   assert_true(el.wamPolicy.hasOutputPermission('annotation'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
@@ -164,49 +164,49 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style' });
   // Style should only allow class and style attribute changes
   assert_true(el.wamPolicy.hasOutputPermission('style'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'style' token grants presentation layer only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'layout' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'layout' });
   // Layout should only allow reordering children
   assert_true(el.wamPolicy.hasOutputPermission('layout'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'layout' token grants structural reordering only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'annotation' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'annotation' });
   // Annotation allows wrapping text but not changing it
   assert_true(el.wamPolicy.hasOutputPermission('annotation'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'annotation' token grants non-destructive wrapping only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'content' });
   // Content allows text modification
   assert_true(el.wamPolicy.hasOutputPermission('content'));
   assert_false(el.wamPolicy.hasOutputPermission('style'));
 }, "'content' token grants text layer only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'data' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'data' });
   // Data allows form values, data-*, meta content
   assert_true(el.wamPolicy.hasOutputPermission('data'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'data' token grants machine-readable payload only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'append' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'append' });
   // Append allows adding new children at end
   assert_true(el.wamPolicy.hasOutputPermission('append'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
 }, "'append' token grants additive structure only");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'intent' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'intent' });
   // Intent allows setting/updating wam-intent-* metadata only
   assert_true(el.wamPolicy.hasOutputPermission('intent'));
   assert_false(el.wamPolicy.hasOutputPermission('content'));
@@ -217,19 +217,19 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'readonly' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'readonly' });
   assert_true(el.wamPolicy.isReadonly);
   assert_false(el.wamPolicy.isMutable);
 }, 'isReadonly is true for readonly-only element');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'style content' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'style content' });
   assert_false(el.wamPolicy.isReadonly);
   assert_false(el.wamPolicy.isMutable);
 }, 'isReadonly is false when other permissions are granted');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-policy-output': 'mutable' });
+  const el = createWAMElement('div', { 'wam-policy-output': 'mutable' });
   assert_false(el.wamPolicy.isReadonly);
   assert_true(el.wamPolicy.isMutable);
 }, 'isMutable is true only for mutable token');

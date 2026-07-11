@@ -8,7 +8,7 @@
 
 // Policy Input Tokens (Visibility Control)
 // Defines what information flows from the DOM to the LLM context.
-enum LLMPolicyInputToken {
+enum WAMPolicyInputToken {
   "none",       // Node completely hidden from LLM
   "structure",  // Element tag preserved, text replaced with placeholder
   "text",       // Text nodes preserved
@@ -19,7 +19,7 @@ enum LLMPolicyInputToken {
 
 // Policy Output Tokens (Mutability Control)
 // Defines what mutations the LLM may perform on the DOM.
-enum LLMPolicyOutputToken {
+enum WAMPolicyOutputToken {
   "readonly",    // No mutations permitted (default)
   "style",       // Modify class and style attributes only
   "interaction", // Modify event handlers, ARIA states, form state, global attrs
@@ -34,7 +34,7 @@ enum LLMPolicyOutputToken {
 
 // Policy Memory Tokens (Retention Control)
 // Defines data persistence scopes.
-enum LLMPolicyMemoryToken {
+enum WAMPolicyMemoryToken {
   "none",     // Ephemeral processing only (default)
   "session",  // Retained for browsing session
   "user",     // Long-term user profile storage
@@ -43,7 +43,7 @@ enum LLMPolicyMemoryToken {
 
 // Intent Importance Levels
 // Guides token allocation when context is limited.
-enum LLMIntentImportance {
+enum WAMIntentImportance {
   "critical",   // MUST be preserved if token limits reached
   "high",       // Prioritize for inclusion
   "normal",     // Standard prioritization (default)
@@ -53,7 +53,7 @@ enum LLMIntentImportance {
 
 // Provenance Operation Layers
 // Classifies the type of transformation applied.
-enum LLMProvenanceLayer {
+enum WAMProvenanceLayer {
   "content",     // Text content modifications
   "style",       // Presentation/class changes
   "interaction", // Event handlers, ARIA, form state changes
@@ -64,14 +64,14 @@ enum LLMProvenanceLayer {
 
 // Dependency Failure Modes
 // Defines behavior when a dependency constraint is violated.
-enum LLMPolicyDependencyFailureMode {
+enum WAMPolicyDependencyFailureMode {
   "omit-trigger", // Remove triggering node from context (default)
   "error"         // Halt context construction, report violation
 };
 
 // Dependency Scope
 // Defines which policy phase the dependency applies to.
-enum LLMPolicyDependencyScope {
+enum WAMPolicyDependencyScope {
   "input",  // Applies during visibility/context construction
   "output", // Applies during mutation enforcement
   "both"    // Applies to both phases
@@ -83,14 +83,14 @@ enum LLMPolicyDependencyScope {
 
 // Represents a single operation entry in the provenance ledger.
 [Exposed=Window]
-interface LLMProvenanceOperationEntry {
-  readonly attribute LLMProvenanceLayer layer;
+interface WAMProvenanceOperationEntry {
+  readonly attribute WAMProvenanceLayer layer;
   readonly attribute DOMString explanation;
 };
 
 // Provides read-only access to provenance attributes on an element.
 [Exposed=Window]
-interface LLMProvenance {
+interface WAMProvenance {
   // The canonical origin URI of the content.
   readonly attribute USVString? source;
 
@@ -101,7 +101,7 @@ interface LLMProvenance {
   readonly attribute unrestricted double confidence;
 
   // Ordered list of transformation operations applied to this node.
-  sequence<LLMProvenanceOperationEntry> getOperations();
+  sequence<WAMProvenanceOperationEntry> getOperations();
 
   // Serializes the provenance data to the attribute format.
   DOMString serializeOperations();
@@ -110,7 +110,7 @@ interface LLMProvenance {
 // Represents a single entry in the User Agent's internal provenance ledger.
 // This is the diff-tracking mechanism for integrity validation.
 [Exposed=Window]
-interface LLMProvenanceLedgerEntry {
+interface WAMProvenanceLedgerEntry {
   // Unique identifier for this ledger entry.
   readonly attribute DOMString id;
 
@@ -118,7 +118,7 @@ interface LLMProvenanceLedgerEntry {
   readonly attribute Element target;
 
   // The layer of modification.
-  readonly attribute LLMProvenanceLayer layer;
+  readonly attribute WAMProvenanceLayer layer;
 
   // The explanation/rationale for the modification.
   readonly attribute DOMString explanation;
@@ -148,27 +148,27 @@ interface LLMProvenanceLedgerEntry {
 // The User Agent's internal provenance ledger for tracking all LLM mutations.
 // Provides read-only access for scripts to inspect (but not tamper with) history.
 [Exposed=Window]
-interface LLMProvenanceLedger {
+interface WAMProvenanceLedger {
   // Total number of entries in the ledger.
   readonly attribute unsigned long length;
 
   // Retrieve entry by index.
-  getter LLMProvenanceLedgerEntry? item(unsigned long index);
+  getter WAMProvenanceLedgerEntry? item(unsigned long index);
 
   // Get all entries for a specific element.
-  sequence<LLMProvenanceLedgerEntry> getEntriesForElement(Element target);
+  sequence<WAMProvenanceLedgerEntry> getEntriesForElement(Element target);
 
   // Get all entries for a specific layer.
-  sequence<LLMProvenanceLedgerEntry> getEntriesForLayer(LLMProvenanceLayer layer);
+  sequence<WAMProvenanceLedgerEntry> getEntriesForLayer(WAMProvenanceLayer layer);
 
   // Get entries within a time range.
-  sequence<LLMProvenanceLedgerEntry> getEntriesInRange(
+  sequence<WAMProvenanceLedgerEntry> getEntriesInRange(
     DOMHighResTimeStamp start,
     DOMHighResTimeStamp end
   );
 
   // Check for integrity violations (mutations without corresponding ledger entries).
-  sequence<LLMProvenanceLedgerEntry> getIntegrityViolations();
+  sequence<WAMProvenanceLedgerEntry> getIntegrityViolations();
 
   // Returns true if the ledger has any integrity violations.
   readonly attribute boolean hasIntegrityViolations;
@@ -181,7 +181,7 @@ interface LLMProvenanceLedger {
 // Represents the computed policy state for an element.
 // Read-only; reflects the effective policy after inheritance and constraint resolution.
 [Exposed=Window]
-interface LLMPolicy {
+interface WAMPolicy {
   // Raw attribute values (space-separated token strings).
   readonly attribute DOMString inputAttribute;
   readonly attribute DOMString outputAttribute;
@@ -189,26 +189,26 @@ interface LLMPolicy {
   readonly attribute DOMString? licenseAttribute;
 
   // Parsed token sets for the element's local attributes.
-  readonly attribute FrozenArray<LLMPolicyInputToken> inputTokens;
-  readonly attribute FrozenArray<LLMPolicyOutputToken> outputTokens;
-  readonly attribute FrozenArray<LLMPolicyMemoryToken> memoryTokens;
+  readonly attribute FrozenArray<WAMPolicyInputToken> inputTokens;
+  readonly attribute FrozenArray<WAMPolicyOutputToken> outputTokens;
+  readonly attribute FrozenArray<WAMPolicyMemoryToken> memoryTokens;
 
   // Computed effective tokens after inheritance and constraint resolution.
-  readonly attribute FrozenArray<LLMPolicyInputToken> effectiveInputTokens;
-  readonly attribute FrozenArray<LLMPolicyOutputToken> effectiveOutputTokens;
-  readonly attribute FrozenArray<LLMPolicyMemoryToken> effectiveMemoryTokens;
+  readonly attribute FrozenArray<WAMPolicyInputToken> effectiveInputTokens;
+  readonly attribute FrozenArray<WAMPolicyOutputToken> effectiveOutputTokens;
+  readonly attribute FrozenArray<WAMPolicyMemoryToken> effectiveMemoryTokens;
 
   // License profile derived from wam-policy-license, if any.
-  readonly attribute LLMLicenseProfile? licenseProfile;
+  readonly attribute WAMLicenseProfile? licenseProfile;
 
   // Check if a specific output permission is granted.
-  boolean hasOutputPermission(LLMPolicyOutputToken token);
+  boolean hasOutputPermission(WAMPolicyOutputToken token);
 
   // Check if a specific input channel is visible.
-  boolean hasInputChannel(LLMPolicyInputToken token);
+  boolean hasInputChannel(WAMPolicyInputToken token);
 
   // Check if a specific memory scope is allowed.
-  boolean hasMemoryScope(LLMPolicyMemoryToken token);
+  boolean hasMemoryScope(WAMPolicyMemoryToken token);
 
   // Returns true if the node is completely hidden from LLM (input="none").
   readonly attribute boolean isHidden;
@@ -222,12 +222,12 @@ interface LLMPolicy {
 
 // License profile derived from SPDX identifier.
 [Exposed=Window]
-interface LLMLicenseProfile {
+interface WAMLicenseProfile {
   // The SPDX identifier string (may include expressions like "MIT OR Apache-2.0").
   readonly attribute DOMString spdxIdentifier;
 
   // Permissions allowed by this license.
-  readonly attribute FrozenArray<LLMPolicyOutputToken> allowedOutputTokens;
+  readonly attribute FrozenArray<WAMPolicyOutputToken> allowedOutputTokens;
 
   // Whether the license requires attribution (affects wam-provenance-citation).
   readonly attribute boolean requiresAttribution;
@@ -260,7 +260,7 @@ interface LLMLicenseProfile {
 
 // Provides read-only access to intent attributes on an element.
 [Exposed=Window]
-interface LLMIntent {
+interface WAMIntent {
   // Semantic category label (policy routing key + manifest metadata).
   readonly attribute DOMString? category;
 
@@ -270,7 +270,7 @@ interface LLMIntent {
   readonly attribute DOMString? description;
 
   // Content prioritization level.
-  readonly attribute LLMIntentImportance importance;
+  readonly attribute WAMIntentImportance importance;
 
   // Canonical entity reference URI.
   readonly attribute USVString? entity;
@@ -304,15 +304,15 @@ interface LLMIntent {
 
 // Default policy values for the document.
 [Exposed=Window]
-interface LLMPolicyDefaults {
-  readonly attribute FrozenArray<LLMPolicyInputToken> input;
-  readonly attribute FrozenArray<LLMPolicyOutputToken> output;
-  readonly attribute FrozenArray<LLMPolicyMemoryToken> memory;
+interface WAMPolicyDefaults {
+  readonly attribute FrozenArray<WAMPolicyInputToken> input;
+  readonly attribute FrozenArray<WAMPolicyOutputToken> output;
+  readonly attribute FrozenArray<WAMPolicyMemoryToken> memory;
 };
 
 // A dependency constraint definition.
 [Exposed=Window]
-interface LLMPolicyDependency {
+interface WAMPolicyDependency {
   // CSS selector that triggers the dependency check.
   readonly attribute DOMString trigger;
 
@@ -320,43 +320,43 @@ interface LLMPolicyDependency {
   readonly attribute DOMString requires;
 
   // Which phase(s) the dependency applies to.
-  readonly attribute LLMPolicyDependencyScope scope;
+  readonly attribute WAMPolicyDependencyScope scope;
 
   // What happens when the dependency is violated.
-  readonly attribute LLMPolicyDependencyFailureMode failureMode;
+  readonly attribute WAMPolicyDependencyFailureMode failureMode;
 };
 
 // Category rule mapping (category name to policy constraints).
 [Exposed=Window]
-interface LLMPolicyCategoryRule {
+interface WAMPolicyCategoryRule {
   readonly attribute DOMString categoryName;
-  readonly attribute FrozenArray<LLMPolicyInputToken>? inputTokens;
-  readonly attribute FrozenArray<LLMPolicyOutputToken>? outputTokens;
-  readonly attribute FrozenArray<LLMPolicyMemoryToken>? memoryTokens;
+  readonly attribute FrozenArray<WAMPolicyInputToken>? inputTokens;
+  readonly attribute FrozenArray<WAMPolicyOutputToken>? outputTokens;
+  readonly attribute FrozenArray<WAMPolicyMemoryToken>? memoryTokens;
 };
 
 // Constraint definitions from the Global Policy Header.
 [Exposed=Window]
-interface LLMPolicyConstraints {
+interface WAMPolicyConstraints {
   // CSS selectors for elements to forcibly block from LLM view.
   readonly attribute FrozenArray<DOMString> blockSelectors;
 
   // Category-based policy rules.
-  LLMPolicyCategoryRule? getCategoryRule(DOMString categoryName);
-  sequence<LLMPolicyCategoryRule> getAllCategoryRules();
+  WAMPolicyCategoryRule? getCategoryRule(DOMString categoryName);
+  sequence<WAMPolicyCategoryRule> getAllCategoryRules();
 
   // Dependency constraints.
-  readonly attribute FrozenArray<LLMPolicyDependency> dependencies;
+  readonly attribute FrozenArray<WAMPolicyDependency> dependencies;
 
   // Check if an element matches any block selector.
   boolean isBlocked(Element element);
 
   // Get all category rules that apply to an element.
-  sequence<LLMPolicyCategoryRule> getApplicableRules(Element element);
+  sequence<WAMPolicyCategoryRule> getApplicableRules(Element element);
 };
 
 // Source type for global policy delivery.
-enum LLMGlobalPolicySource {
+enum WAMGlobalPolicySource {
   "http-header",      // Delivered via WAM-Policy HTTP header
   "http-header-src",  // Referenced via WAM-Policy-Src HTTP header
   "meta-tag",         // Delivered via <meta name="wam-policy">
@@ -366,9 +366,9 @@ enum LLMGlobalPolicySource {
 
 // Information about how a global policy layer was delivered.
 [Exposed=Window]
-interface LLMGlobalPolicySourceInfo {
+interface WAMGlobalPolicySourceInfo {
   // The delivery method for this policy layer.
-  readonly attribute LLMGlobalPolicySource source;
+  readonly attribute WAMGlobalPolicySource source;
 
   // The URL of the external policy file, if source is *-src.
   readonly attribute USVString? sourceUrl;
@@ -385,7 +385,7 @@ interface LLMGlobalPolicySourceInfo {
 
 // The document-level Global Policy.
 [Exposed=Window]
-interface LLMGlobalPolicy {
+interface WAMGlobalPolicy {
   // Reporting endpoint URI.
   readonly attribute USVString? reportTo;
 
@@ -393,29 +393,29 @@ interface LLMGlobalPolicy {
   readonly attribute boolean reportOnly;
 
   // Default policy values (effective, after header ∩ meta intersection).
-  readonly attribute LLMPolicyDefaults defaults;
+  readonly attribute WAMPolicyDefaults defaults;
 
   // Constraint definitions (union of header and meta constraints).
-  readonly attribute LLMPolicyConstraints constraints;
+  readonly attribute WAMPolicyConstraints constraints;
 
   // Information about the HTTP header policy source.
-  readonly attribute LLMGlobalPolicySourceInfo headerSource;
+  readonly attribute WAMGlobalPolicySourceInfo headerSource;
 
   // Information about the meta tag policy source.
-  readonly attribute LLMGlobalPolicySourceInfo metaSource;
+  readonly attribute WAMGlobalPolicySourceInfo metaSource;
 
   // Whether the policy has been fully resolved and is immutable.
   readonly attribute boolean resolved;
 
   // The HTTP header policy before intersection (null if not present).
-  readonly attribute LLMGlobalPolicy? headerPolicy;
+  readonly attribute WAMGlobalPolicy? headerPolicy;
 
   // The meta tag policy before intersection (null if not present).
-  readonly attribute LLMGlobalPolicy? metaPolicy;
+  readonly attribute WAMGlobalPolicy? metaPolicy;
 
   // Validate a potential mutation against the global policy.
   // Returns a violation report if blocked, null if allowed.
-  LLMPolicyViolation? validateMutation(Element target, LLMPolicyOutputToken permission);
+  WAMPolicyViolation? validateMutation(Element target, WAMPolicyOutputToken permission);
 
   // Resolve dependencies for a candidate set of elements.
   // Returns elements that should be omitted due to dependency failures.
@@ -424,14 +424,14 @@ interface LLMGlobalPolicy {
 
 // Event fired when global policy resolution is complete.
 [Exposed=Window]
-interface LLMGlobalPolicyResolvedEvent : Event {
-  constructor(DOMString type, LLMGlobalPolicyResolvedEventInit eventInitDict);
-  readonly attribute LLMGlobalPolicy policy;
+interface WAMGlobalPolicyResolvedEvent : Event {
+  constructor(DOMString type, WAMGlobalPolicyResolvedEventInit eventInitDict);
+  readonly attribute WAMGlobalPolicy policy;
   readonly attribute boolean hadErrors;
 };
 
-dictionary LLMGlobalPolicyResolvedEventInit : EventInit {
-  required LLMGlobalPolicy policy;
+dictionary WAMGlobalPolicyResolvedEventInit : EventInit {
+  required WAMGlobalPolicy policy;
   boolean hadErrors = false;
 };
 
@@ -441,15 +441,15 @@ dictionary LLMGlobalPolicyResolvedEventInit : EventInit {
 
 // Represents a policy violation for reporting.
 [Exposed=Window]
-interface LLMPolicyViolation {
+interface WAMPolicyViolation {
   // The element that triggered the violation.
   readonly attribute Element target;
 
   // The type of violation.
-  readonly attribute LLMPolicyViolationType violationType;
+  readonly attribute WAMPolicyViolationType violationType;
 
   // The permission token that was denied.
-  readonly attribute LLMPolicyOutputToken? deniedPermission;
+  readonly attribute WAMPolicyOutputToken? deniedPermission;
 
   // The constraint or rule that caused the denial.
   readonly attribute DOMString? violatedRule;
@@ -464,7 +464,7 @@ interface LLMPolicyViolation {
   object toJSON();
 };
 
-enum LLMPolicyViolationType {
+enum WAMPolicyViolationType {
   "permission-denied",    // Output token not in effective permission set
   "license-violation",    // Mutation conflicts with license profile
   "dependency-failure",   // Required element not present
@@ -480,21 +480,21 @@ enum LLMPolicyViolationType {
 // Extends Element with Web Agent Markup properties.
 partial interface Element {
   // Read-only access to the computed policy state for this element.
-  [SameObject] readonly attribute LLMPolicy wamPolicy;
+  [SameObject] readonly attribute WAMPolicy wamPolicy;
 
   // Read-only access to the intent attributes for this element.
-  [SameObject] readonly attribute LLMIntent wamIntent;
+  [SameObject] readonly attribute WAMIntent wamIntent;
 
   // Read-only access to the provenance data for this element.
-  [SameObject] readonly attribute LLMProvenance wamProvenance;
+  [SameObject] readonly attribute WAMProvenance wamProvenance;
 
   // Check if a specific mutation would be allowed on this element.
   // Returns null if allowed, or a violation object if denied.
-  LLMPolicyViolation? checkMutationPermission(LLMPolicyOutputToken permission);
+  WAMPolicyViolation? checkMutationPermission(WAMPolicyOutputToken permission);
 
   // Get the effective visibility representation of this element for LLM context.
   // Returns the filtered DOM representation based on wam-policy-input.
-  DOMString getLLMContextRepresentation();
+  DOMString getWAMContextRepresentation();
 };
 
 // =============================================================================
@@ -506,36 +506,36 @@ partial interface Document {
   // The Global Policy for this document (from header and/or meta tag).
   // Returns the effective policy after intersection of all sources.
   // May be null only before policy resolution completes.
-  [SameObject] readonly attribute LLMGlobalPolicy? llmGlobalPolicy;
+  [SameObject] readonly attribute WAMGlobalPolicy? wamGlobalPolicy;
 
   // Whether the global policy has been fully resolved.
   // LLM interaction MUST NOT begin until this is true.
   readonly attribute boolean wamPolicyResolved;
 
   // The User Agent's internal provenance ledger for this document.
-  [SameObject] readonly attribute LLMProvenanceLedger wamProvenanceLedger;
+  [SameObject] readonly attribute WAMProvenanceLedger wamProvenanceLedger;
 
   // Build the LLM context representation for the entire document.
   // Applies visibility filtering, dependency resolution, and importance ranking.
   // Throws InvalidStateError if called before wamPolicyResolved is true.
-  DOMString buildWAMContext(optional LLMContextOptions options = {});
+  DOMString buildWAMContext(optional WAMContextOptions options = {});
 
   // Get all elements with integrity violations (mutations without provenance).
   sequence<Element> getIntegrityViolations();
 
   // Event fired when global policy resolution is complete.
   // This fires after HTTP headers are processed and any external policy files are fetched.
-  attribute EventHandler onllmpolicyresolved;
+  attribute EventHandler onwampolicyresolved;
 
   // Event fired when a policy violation occurs (in non-report-only mode).
-  attribute EventHandler onllmpolicyviolation;
+  attribute EventHandler onwampolicyviolation;
 
   // Event fired when a new entry is added to the Provenance Ledger.
   // Allows pages to react to LLM mutations for custom logging, analytics, or UI.
-  attribute EventHandler onllmprovenancechange;
+  attribute EventHandler onwamprovenancechange;
 
   // Event fired when an integrity violation is detected.
-  attribute EventHandler onllmintegrityviolation;
+  attribute EventHandler onwamintegrityviolation;
 };
 
 // =============================================================================
@@ -543,12 +543,12 @@ partial interface Document {
 // =============================================================================
 
 // Options for building the LLM context.
-dictionary LLMContextOptions {
+dictionary WAMContextOptions {
   // Custom root element (defaults to document.documentElement).
   Element? root;
 
   // Output format. HTML is the normative default.
-  LLMContextFormat format = "html";
+  WAMContextFormat format = "html";
 
   // Whether to include elements with importance="background".
   boolean includeBackground = false;
@@ -557,13 +557,13 @@ dictionary LLMContextOptions {
   boolean resolveDependencies = true;
 
   // Whether to return metadata along with the context.
-  // If true, buildWAMContext returns LLMContextResult instead of DOMString.
+  // If true, buildWAMContext returns WAMContextResult instead of DOMString.
   boolean includeMetadata = false;
 };
 
 // Output format for context representation.
 // HTML is the normative format; others are implementation-defined.
-enum LLMContextFormat {
+enum WAMContextFormat {
   "html",       // Filtered HTML fragment (normative)
   "text",       // Plain text extraction (implementation-defined)
   "markdown",   // Markdown representation (implementation-defined)
@@ -572,12 +572,12 @@ enum LLMContextFormat {
 
 // Result object when buildWAMContext is called with includeMetadata: true.
 [Exposed=Window]
-interface LLMContextResult {
+interface WAMContextResult {
   // The context representation string.
   readonly attribute DOMString content;
 
   // The format of the content.
-  readonly attribute LLMContextFormat format;
+  readonly attribute WAMContextFormat format;
 
   // Whether any content was truncated due to token limits or importance.
   readonly attribute boolean truncated;
@@ -607,7 +607,7 @@ interface LLMContextResult {
 // Placeholder strings used in context representation.
 // Exposed for consistency in testing and tooling.
 [Exposed=Window]
-namespace LLMContextPlaceholders {
+namespace WAMContextPlaceholders {
   readonly attribute DOMString redactedText;        // "[REDACTED]"
   readonly attribute DOMString imageAlt;            // "[image]"
   readonly attribute DOMString videoContent;        // "[video content]"
@@ -625,26 +625,26 @@ namespace LLMContextPlaceholders {
 
 // Event fired when a policy violation occurs.
 [Exposed=Window]
-interface LLMPolicyViolationEvent : Event {
-  constructor(DOMString type, LLMPolicyViolationEventInit eventInitDict);
-  readonly attribute LLMPolicyViolation violation;
+interface WAMPolicyViolationEvent : Event {
+  constructor(DOMString type, WAMPolicyViolationEventInit eventInitDict);
+  readonly attribute WAMPolicyViolation violation;
 };
 
-dictionary LLMPolicyViolationEventInit : EventInit {
-  required LLMPolicyViolation violation;
+dictionary WAMPolicyViolationEventInit : EventInit {
+  required WAMPolicyViolation violation;
 };
 
 // Event fired when a new entry is added to the Provenance Ledger.
 // Allows pages to react to LLM mutations for custom logging, analytics, or UI.
 [Exposed=Window]
-interface LLMProvenanceChangeEvent : Event {
-  constructor(DOMString type, LLMProvenanceChangeEventInit eventInitDict);
+interface WAMProvenanceChangeEvent : Event {
+  constructor(DOMString type, WAMProvenanceChangeEventInit eventInitDict);
 
   // The element that was modified.
   readonly attribute Element target;
 
   // The layer of modification (content, style, interaction, topology, data, intent).
-  readonly attribute LLMProvenanceLayer layer;
+  readonly attribute WAMProvenanceLayer layer;
 
   // The explanation/rationale provided by the LLM for this modification.
   readonly attribute DOMString explanation;
@@ -653,9 +653,9 @@ interface LLMProvenanceChangeEvent : Event {
   readonly attribute DOMHighResTimeStamp timestamp;
 };
 
-dictionary LLMProvenanceChangeEventInit : EventInit {
+dictionary WAMProvenanceChangeEventInit : EventInit {
   required Element target;
-  required LLMProvenanceLayer layer;
+  required WAMProvenanceLayer layer;
   DOMString explanation = "";
   DOMHighResTimeStamp timestamp = 0;
 };
@@ -664,14 +664,14 @@ dictionary LLMProvenanceChangeEventInit : EventInit {
 // Integrity violations occur when a mutation is detected that does not have
 // a corresponding entry in the Provenance Ledger (unauthorized modification).
 [Exposed=Window]
-interface LLMIntegrityViolationEvent : Event {
-  constructor(DOMString type, LLMIntegrityViolationEventInit eventInitDict);
+interface WAMIntegrityViolationEvent : Event {
+  constructor(DOMString type, WAMIntegrityViolationEventInit eventInitDict);
 
   // The element that was modified without authorization.
   readonly attribute Element target;
 
   // The layer of the unauthorized modification.
-  readonly attribute LLMProvenanceLayer layer;
+  readonly attribute WAMProvenanceLayer layer;
 
   // The type of violation (e.g., "missing-ledger-entry", "layer-mismatch", "tampered-attribute").
   readonly attribute DOMString violationType;
@@ -686,9 +686,9 @@ interface LLMIntegrityViolationEvent : Event {
   readonly attribute boolean reverted;
 };
 
-dictionary LLMIntegrityViolationEventInit : EventInit {
+dictionary WAMIntegrityViolationEventInit : EventInit {
   required Element target;
-  required LLMProvenanceLayer layer;
+  required WAMProvenanceLayer layer;
   DOMString violationType = "missing-ledger-entry";
   any originalValue;
   any currentValue;
@@ -700,7 +700,7 @@ dictionary LLMIntegrityViolationEventInit : EventInit {
 // =============================================================================
 
 // Policy namespaces that can be individually inherited across shadow boundaries.
-enum LLMPolicyNamespace {
+enum WAMPolicyNamespace {
   "input",   // wam-policy-input visibility
   "output",  // wam-policy-output mutability
   "memory"   // wam-policy-memory retention
@@ -712,8 +712,8 @@ partial dictionary ShadowRootInit {
   // Whether to inherit LLM policies from the host element's context.
   // - false (default): Shadow root is a policy boundary; no inheritance.
   // - true: Inherit all policy namespaces (input, output, memory).
-  // - sequence<LLMPolicyNamespace>: Inherit only specified namespaces.
-  (boolean or sequence<LLMPolicyNamespace>) wamPolicyInherit = false;
+  // - sequence<WAMPolicyNamespace>: Inherit only specified namespaces.
+  (boolean or sequence<WAMPolicyNamespace>) wamPolicyInherit = false;
 
   // Whether to report full provenance details to the document ledger.
   // - false (default): Report aggregated mutation counts per layer.
@@ -727,31 +727,31 @@ partial interface ShadowRoot {
   readonly attribute boolean wamPolicyInherits;
 
   // Which policy namespaces are inherited (empty if wamPolicyInherits is false).
-  readonly attribute FrozenArray<LLMPolicyNamespace> llmInheritedNamespaces;
+  readonly attribute FrozenArray<WAMPolicyNamespace> wamInheritedNamespaces;
 
   // Whether full provenance details are reported to document ledger.
   readonly attribute boolean wamProvenanceTransparent;
 
   // The effective inherited policy from the host element's context.
   // Returns null if wamPolicyInherits is false.
-  readonly attribute LLMPolicy? llmInheritedPolicy;
+  readonly attribute WAMPolicy? wamInheritedPolicy;
 
   // Computes the effective policy for an element within this shadow tree,
   // applying intersection semantics between inherited and local policies.
-  LLMPolicy getEffectivePolicy(Element element);
+  WAMPolicy getEffectivePolicy(Element element);
 };
 
 // Represents aggregated provenance information for a shadow root.
 // Used when wamProvenanceTransparent is false.
 [Exposed=Window]
-interface LLMShadowProvenanceSummary {
+interface WAMShadowProvenanceSummary {
   // The shadow root this summary describes.
   readonly attribute ShadowRoot shadowRoot;
 
   // Total number of mutations within this shadow tree.
   readonly attribute unsigned long totalMutations;
 
-  // Mutation count per layer (one field per LLMProvenanceLayer value).
+  // Mutation count per layer (one field per WAMProvenanceLayer value).
   readonly attribute unsigned long contentMutations;
   readonly attribute unsigned long styleMutations;
   readonly attribute unsigned long interactionMutations;
@@ -763,19 +763,19 @@ interface LLMShadowProvenanceSummary {
   readonly attribute boolean hasNestedShadowMutations;
 };
 
-// Extension to LLMProvenanceLedger for shadow DOM support.
-partial interface LLMProvenanceLedger {
+// Extension to WAMProvenanceLedger for shadow DOM support.
+partial interface WAMProvenanceLedger {
   // Get aggregated provenance summary for a shadow root.
   // Returns null if the shadow root has wamProvenanceTransparent=true
   // (in which case, use getEntriesForElement on shadow content directly).
-  LLMShadowProvenanceSummary? getShadowSummary(ShadowRoot shadowRoot);
+  WAMShadowProvenanceSummary? getShadowSummary(ShadowRoot shadowRoot);
 
   // Get all shadow roots in the document that have recorded mutations.
   sequence<ShadowRoot> getShadowRootsWithMutations();
 };
 
-// Extension to LLMPolicy for shadow DOM context.
-partial interface LLMPolicy {
+// Extension to WAMPolicy for shadow DOM context.
+partial interface WAMPolicy {
   // Whether this policy was computed with inherited values from a shadow host.
   readonly attribute boolean hasInheritedPolicy;
 
@@ -784,5 +784,5 @@ partial interface LLMPolicy {
 
   // For slotted elements: the policy contribution from the slot's context.
   // Returns null if the element is not slotted.
-  readonly attribute LLMPolicy? slotContextPolicy;
+  readonly attribute WAMPolicy? slotContextPolicy;
 };

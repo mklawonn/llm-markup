@@ -12,41 +12,41 @@
 'use strict';
 
 // =============================================================================
-// LLMGlobalPolicy Interface
+// WAMGlobalPolicy Interface
 // =============================================================================
 
 test(() => {
-  assert_true('llmGlobalPolicy' in document);
-}, 'document.llmGlobalPolicy exists');
+  assert_true('wamGlobalPolicy' in document);
+}, 'document.wamGlobalPolicy exists');
 
-// Note: llmGlobalPolicy may be null if no global policy is defined
+// Note: wamGlobalPolicy may be null if no global policy is defined
 // These tests assume a global policy is configured for the test document
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true('reportTo' in policy);
     assert_true('reportOnly' in policy);
     assert_true('defaults' in policy);
     assert_true('constraints' in policy);
   }
-}, 'LLMGlobalPolicy has required properties when defined');
+}, 'WAMGlobalPolicy has required properties when defined');
 
 // =============================================================================
 // Default Policy Values
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.defaults) {
     assert_true('input' in policy.defaults);
     assert_true('output' in policy.defaults);
     assert_true('memory' in policy.defaults);
   }
-}, 'LLMPolicyDefaults has input, output, and memory');
+}, 'WAMPolicyDefaults has input, output, and memory');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.defaults) {
     assert_true(Array.isArray(policy.defaults.input));
     assert_true(Array.isArray(policy.defaults.output));
@@ -122,7 +122,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     // reportTo should be a string (URI) or null
     assert_true(policy.reportTo === null || typeof policy.reportTo === 'string');
@@ -130,7 +130,7 @@ test(() => {
 }, 'reportTo is a string or null');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true(typeof policy.reportOnly === 'boolean');
   }
@@ -141,7 +141,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.reportOnly) {
     // In report-only mode, violations should be reported but allowed
     const container = document.getElementById('test-container');
@@ -180,14 +180,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true(typeof policy.validateMutation === 'function');
   }
-}, 'LLMGlobalPolicy has validateMutation method');
+}, 'WAMGlobalPolicy has validateMutation method');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
     container.innerHTML = '<div id="validate-test">Content</div>';
@@ -206,14 +206,14 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true(typeof policy.resolveDependencies === 'function');
   }
-}, 'LLMGlobalPolicy has resolveDependencies method');
+}, 'WAMGlobalPolicy has resolveDependencies method');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
     container.innerHTML = `

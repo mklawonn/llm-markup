@@ -21,46 +21,46 @@ test(() => {
 }, 'document.wamPolicyResolved exists and is boolean');
 
 test(() => {
-  assert_true('llmGlobalPolicy' in document);
-}, 'document.llmGlobalPolicy exists');
+  assert_true('wamGlobalPolicy' in document);
+}, 'document.wamGlobalPolicy exists');
 
 test(() => {
   // By the time this test runs, policy should be resolved
   // (assuming no external policy files that would delay resolution)
   if (document.wamPolicyResolved) {
-    assert_not_equals(document.llmGlobalPolicy, null);
+    assert_not_equals(document.wamGlobalPolicy, null);
   }
-}, 'llmGlobalPolicy is available when resolved');
+}, 'wamGlobalPolicy is available when resolved');
 
 // =============================================================================
-// LLMGlobalPolicy Interface
+// WAMGlobalPolicy Interface
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true('headerSource' in policy);
     assert_true('metaSource' in policy);
     assert_true('resolved' in policy);
   }
-}, 'LLMGlobalPolicy has source info properties');
+}, 'WAMGlobalPolicy has source info properties');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true('defaults' in policy);
     assert_true('constraints' in policy);
     assert_true('reportTo' in policy);
     assert_true('reportOnly' in policy);
   }
-}, 'LLMGlobalPolicy has policy properties');
+}, 'WAMGlobalPolicy has policy properties');
 
 // =============================================================================
-// LLMGlobalPolicySourceInfo Interface
+// WAMGlobalPolicySourceInfo Interface
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.headerSource) {
     const source = policy.headerSource;
     assert_true('source' in source);
@@ -68,10 +68,10 @@ test(() => {
     assert_true('loaded' in source);
     assert_true('error' in source);
   }
-}, 'LLMGlobalPolicySourceInfo has required properties');
+}, 'WAMGlobalPolicySourceInfo has required properties');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.headerSource) {
     const validSources = ['http-header', 'http-header-src', 'meta-tag', 'meta-tag-src', 'none'];
     assert_true(validSources.includes(policy.headerSource.source));
@@ -85,7 +85,7 @@ test(() => {
 test(() => {
   // This test verifies the precedence model exists
   // Actual precedence testing requires server-side header configuration
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     // headerPolicy and metaPolicy should be available for inspection
     assert_true('headerPolicy' in policy);
@@ -98,8 +98,8 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  assert_true('onllmpolicyresolved' in document);
-}, 'document.onllmpolicyresolved event handler exists');
+  assert_true('onwampolicyresolved' in document);
+}, 'document.onwampolicyresolved event handler exists');
 
 async_test(t => {
   // If policy is already resolved, the event may have already fired
@@ -108,7 +108,7 @@ async_test(t => {
     return;
   }
 
-  document.onllmpolicyresolved = t.step_func_done(event => {
+  document.onwampolicyresolved = t.step_func_done(event => {
     assert_true('policy' in event);
     assert_true('hadErrors' in event);
     assert_not_equals(event.policy, null);
@@ -119,11 +119,11 @@ async_test(t => {
 }, 'Policy resolution event fires with policy object');
 
 // =============================================================================
-// LLMGlobalPolicyResolvedEvent
+// WAMGlobalPolicyResolvedEvent
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy || {
+  const policy = document.wamGlobalPolicy || {
     reportTo: null,
     reportOnly: false,
     defaults: { input: [], output: [], memory: [] },
@@ -133,14 +133,14 @@ test(() => {
     resolved: true
   };
 
-  const event = new LLMGlobalPolicyResolvedEvent('llmpolicyresolved', {
+  const event = new WAMGlobalPolicyResolvedEvent('wampolicyresolved', {
     policy: policy,
     hadErrors: false
   });
 
-  assert_equals(event.type, 'llmpolicyresolved');
+  assert_equals(event.type, 'wampolicyresolved');
   assert_equals(event.hadErrors, false);
-}, 'LLMGlobalPolicyResolvedEvent can be constructed');
+}, 'WAMGlobalPolicyResolvedEvent can be constructed');
 
 // =============================================================================
 // buildWAMContext Timing
@@ -164,10 +164,10 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.resolved) {
     // Attempt to get policy twice - should be same object
-    const policy2 = document.llmGlobalPolicy;
+    const policy2 = document.wamGlobalPolicy;
     assert_equals(policy, policy2, 'Policy is same object (immutable)');
   }
 }, 'Resolved policy is immutable (same object)');
@@ -179,9 +179,9 @@ test(() => {
   meta.name = 'wam-policy';
   meta.content = '{"defaults":{"wam-policy-output":["mutable"]}}';
 
-  const policyBefore = document.llmGlobalPolicy;
+  const policyBefore = document.wamGlobalPolicy;
   container.appendChild(meta);
-  const policyAfter = document.llmGlobalPolicy;
+  const policyAfter = document.wamGlobalPolicy;
 
   // Policy should not change
   if (policyBefore !== null && policyAfter !== null) {
@@ -200,7 +200,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     // Check if error information is available
     if (policy.headerSource.error !== null) {
@@ -217,7 +217,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     // Even without explicit policy, defaults should exist
     assert_not_equals(policy.defaults, null);
@@ -232,7 +232,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const headerSrc = policy.headerSource.source;
     const metaSrc = policy.metaSource.source;
@@ -249,7 +249,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.headerSource.loaded) {
     // rawPolicy should be available for debugging
     const raw = policy.headerSource.rawPolicy;

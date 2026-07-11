@@ -16,21 +16,21 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-source': 'https://wikipedia.org/wiki/Example'
   });
   assert_equals(el.wamProvenance.source, 'https://wikipedia.org/wiki/Example');
 }, 'wam-provenance-source with HTTPS URL is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-source': 'urn:internal:knowledge-base'
   });
   assert_equals(el.wamProvenance.source, 'urn:internal:knowledge-base');
 }, 'wam-provenance-source with URN is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamProvenance.source, null);
 }, 'Missing source attribute returns null');
 
@@ -39,22 +39,22 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-citation': '[1]' });
+  const el = createWAMElement('div', { 'wam-provenance-citation': '[1]' });
   assert_equals(el.wamProvenance.citation, '[1]');
 }, 'wam-provenance-citation with numbered reference is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-citation': 'TechRadar' });
+  const el = createWAMElement('div', { 'wam-provenance-citation': 'TechRadar' });
   assert_equals(el.wamProvenance.citation, 'TechRadar');
 }, 'wam-provenance-citation with publication name is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-citation': 'Jane Doe, 2024' });
+  const el = createWAMElement('div', { 'wam-provenance-citation': 'Jane Doe, 2024' });
   assert_equals(el.wamProvenance.citation, 'Jane Doe, 2024');
 }, 'wam-provenance-citation with author and date is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamProvenance.citation, null);
 }, 'Missing citation attribute returns null');
 
@@ -63,44 +63,44 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '0.95' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '0.95' });
   assert_equals(el.wamProvenance.confidence, 0.95);
 }, 'wam-provenance-confidence is parsed as numeric value');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '1.0' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '1.0' });
   assert_equals(el.wamProvenance.confidence, 1.0);
 }, 'wam-provenance-confidence of 1.0 is valid');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '0.0' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '0.0' });
   assert_equals(el.wamProvenance.confidence, 0.0);
 }, 'wam-provenance-confidence of 0.0 is valid');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '0.5' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '0.5' });
   assert_equals(el.wamProvenance.confidence, 0.5);
 }, 'wam-provenance-confidence of 0.5 is valid');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_true(Number.isNaN(el.wamProvenance.confidence));
 }, 'Missing confidence attribute returns NaN');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': 'invalid' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': 'invalid' });
   assert_true(Number.isNaN(el.wamProvenance.confidence));
 }, 'Invalid confidence value returns NaN');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '1.5' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '1.5' });
   // Out of range values might be clamped or return as-is
   const confidence = el.wamProvenance.confidence;
   assert_true(confidence === 1.5 || confidence === 1.0);
 }, 'Out of range confidence is handled');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-provenance-confidence': '-0.5' });
+  const el = createWAMElement('div', { 'wam-provenance-confidence': '-0.5' });
   const confidence = el.wamProvenance.confidence;
   assert_true(confidence === -0.5 || confidence === 0.0 || Number.isNaN(confidence));
 }, 'Negative confidence is handled');
@@ -110,7 +110,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:summarized-text'
   });
   const operations = el.wamProvenance.getOperations();
@@ -120,7 +120,7 @@ test(() => {
 }, 'Single operation entry is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:summarized-text style:highlighted-warnings'
   });
   const operations = el.wamProvenance.getOperations();
@@ -132,7 +132,7 @@ test(() => {
 }, 'Multiple operation entries are parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:corrected-fact topology:reordered-sections data:updated-values'
   });
   const operations = el.wamProvenance.getOperations();
@@ -140,7 +140,7 @@ test(() => {
 }, 'Three operation entries are parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   const operations = el.wamProvenance.getOperations();
   assert_equals(operations.length, 0);
 }, 'Missing operation attribute returns empty array');
@@ -151,7 +151,7 @@ test(() => {
 
 for (const layer of VALID_PROVENANCE_LAYERS) {
   test(() => {
-    const el = createLLMElement('div', {
+    const el = createWAMElement('div', {
       'wam-provenance-operation': `${layer}:test-explanation`
     });
     const operations = el.wamProvenance.getOperations();
@@ -165,7 +165,7 @@ for (const layer of VALID_PROVENANCE_LAYERS) {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'invalid-format-no-colon'
   });
   const operations = el.wamProvenance.getOperations();
@@ -174,7 +174,7 @@ test(() => {
 }, 'Invalid operation format (no colon) is ignored');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'unknown-layer:explanation'
   });
   const operations = el.wamProvenance.getOperations();
@@ -183,7 +183,7 @@ test(() => {
 }, 'Unknown layer is handled gracefully');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:'
   });
   const operations = el.wamProvenance.getOperations();
@@ -193,7 +193,7 @@ test(() => {
 }, 'Empty explanation is handled');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': ':explanation'
   });
   const operations = el.wamProvenance.getOperations();
@@ -206,7 +206,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:summarized-text style:highlighted-warnings'
   });
   const serialized = el.wamProvenance.serializeOperations();
@@ -215,7 +215,7 @@ test(() => {
 }, 'serializeOperations produces valid attribute format');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   const serialized = el.wamProvenance.serializeOperations();
   assert_equals(serialized, '');
 }, 'serializeOperations returns empty string when no operations');
@@ -225,7 +225,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:first style:second topology:third'
   });
   const operations = el.wamProvenance.getOperations();
@@ -239,7 +239,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': '  content:test  style:another  '
   });
   const operations = el.wamProvenance.getOperations();
@@ -247,7 +247,7 @@ test(() => {
 }, 'Extra whitespace is normalized');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-operation': 'content:test   style:another'
   });
   const operations = el.wamProvenance.getOperations();
@@ -259,7 +259,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-provenance-source': 'https://example.com',
     'wam-provenance-citation': 'Example Source',
     'wam-provenance-confidence': '0.9',

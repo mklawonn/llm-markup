@@ -157,7 +157,7 @@ WAM-Policy: {
       "advertisement": {"wam-policy-input": ["none"]}
     }
   },
-  "report-to": "https://api.example.com/llm-reports"
+  "report-to": "https://api.example.com/wam-reports"
 }
 ```
 

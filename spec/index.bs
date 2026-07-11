@@ -302,7 +302,7 @@ The global policy is defined as a JSON object. This schema enforces site-wide de
 
 ```json
 {
-  "report-to": "https://api.example.com/llm-reports",
+  "report-to": "https://api.example.com/wam-reports",
   "report-only": true,
   "defaults": {
     "wam-policy-input": ["structure", "text", "attributes", "media"],
@@ -380,173 +380,6 @@ When computing intersections, the following rules apply:
 *   **Token Intersection:** Only tokens present in ALL applicable policies are granted.
 *   **Empty Intersection:** If intersection results in an empty set for `wam-policy-output`, the effective policy is `readonly`.
 *   **Conflicting Defaults:** If no explicit policy exists at any layer, specification defaults apply (`input=all`, `output=readonly`, `memory=none`).
-
-# Tool Lifecycle Model
-
-This section defines the normative model by which a conforming User Agent mediates all interaction between an LLM and the document. Every LLM action on the document — reading content, applying mutations, invoking controls — MUST occur through a defined **WAM MCP Tool**. The User Agent MUST NOT allow the LLM to observe or modify the document by any other mechanism.
-
-The set of tools offered to the LLM is not fixed: it is computed from the document's WAM attributes and the current Global Policy, and it changes over the course of a page session. This computed tool set is the primary enforcement mechanism for WAM policies. An LLM cannot attempt a disallowed mutation if the corresponding tool is absent from the set of tools offered to it.
-
-### Tool Availability Model
-
-The UA presents the LLM with a fully initialized tool set from the start of every page session. Context discovery (§12.1) is performed by the UA before LLM interaction begins — the LLM does not call a tool to trigger it and requires no initial handshake to unlock mutation or interaction tools.
-
-The active `tools/list` contains:
-
-1.  **Context tools** (§12.2) — global, read-only tools for inspecting elements, querying policies, and checking provenance. These do not require a specific element to be targeted.
-
-2.  **Per-element tools** — mutation tools (§12.3) and interaction tools (§12.4) that take a `selector` argument identifying the target element. Each per-element tool's `selector` parameter MUST be constrained to an enum of the selectors of elements for which that tool is permitted (see §12.3). A tool with no valid targets MUST be omitted from `tools/list` entirely.
-
-If a dynamic DOM modification invalidates the current tool set, the UA MUST re-run context discovery automatically and deliver the refreshed tool set and context to the LLM before accepting further tool calls (see §13.2).
-
-## 11. The Two-Phase Lifecycle
-
-WAM governs two phases of every LLM session. Both are UA-enforced; the LLM's reasoning between them is outside the scope of this specification.
-
-**Phase 1: Initialization** — Before the LLM session begins, the User Agent runs context discovery (§12.1). Policy and intent attributes are fully resolved at this point: the UA produces the filtered HTML fragment, the Mutable Element Manifest (with intent metadata per element), and a fully populated `tools/list` with enum-constrained selectors. The LLM receives all three before making any call. Policy enforcement is structural and complete at this stage — the LLM cannot target what is not in a tool's enum.
-
-**Phase 2: Record** — Each tool call that modifies the document (mutation tools and `wam_invoke`) is executed atomically with a Provenance Ledger write (§9, §13.3). The DOM is not modified until the ledger entry is written. There is no unrecorded LLM-initiated change to the document.
-
-The WAM namespaces map onto these two phases as follows:
-
-| Concern | Namespace | Phase |
-| :--- | :--- | :--- |
-| Which tools are offered; what content is visible | `wam-policy-*` | Phase 1: Initialization (§12.1) |
-| How each element is characterized in the manifest | `wam-intent-*` | Phase 1: Initialization (§12.1) |
-| What is written after each tool call | `wam-provenance-*` | Phase 2: Record (§9, §13.3) |
-
-## 12. Tool Taxonomy
-
-WAM MCP tools are divided into four categories based on capability class and gating requirements.
-
-### 12.1. Session Initialization (UA-Internal)
-
-Before initiating LLM interaction with a page, the User Agent MUST perform **context discovery**. This is a UA-internal process — the LLM does not call a tool to trigger it. The UA MUST:
-
-1.  Filter the document's HTML by `wam-policy-input`, producing the **filtered HTML fragment**.
-2.  Compose the **system prompt** from `wam-intent-*` attributes across the page (§8).
-3.  Build the **Mutable Element Manifest** (§12.6).
-4.  Build the initial `tools/list` with enum-constrained selectors (§12.3, §12.4).
-5.  Deliver the filtered HTML fragment, composed system prompt, and Mutable Element Manifest to the LLM as part of session setup — for example, in the initial system prompt or a preceding context message — before any tool use occurs.
-
-The LLM therefore begins the session with full context and a fully populated tool set. No initial tool call is required.
-
-If a dynamic DOM modification invalidates the current tool set (§13.2), the UA MUST re-run context discovery automatically, update `tools/list`, and deliver the refreshed context to the LLM before accepting further tool calls.
-
-### 12.2. Context Tools
-
-Context tools are read-only with respect to the document and generate no Provenance Ledger entries. They are available throughout the page session, regardless of element-level policies.
-
-| Tool | Description |
-| :--- | :--- |
-| `wam_read_element` | Returns the policy-filtered content of a single element, identified by selector. |
-| `wam_get_policy` | Returns the computed Effective Permission Set for an element. |
-| `wam_list_mutable_elements` | Returns all elements for which at least one mutation tool is currently available. |
-| `wam_inspect_provenance` | Returns the Provenance Ledger entries for an element. |
-| `wam_report_violation` | Reports an integrity violation observed by the LLM (e.g., unexpected content). The User Agent MUST treat this as equivalent to a UA-detected violation and fire the `llmintegrityviolation` event (§9.9). |
-
-A conforming UA MUST include all five context tools in `tools/list`, regardless of page policy.
-
-### 12.3. Mutation Tools (Policy-Gated)
-
-Mutation tools modify the document. Each is unlocked by a specific `wam-policy-output` token. For each mutation tool, the UA MUST:
-
-1.  Collect the selectors of all elements whose Effective Permission Set includes the corresponding token.
-2.  If that set is non-empty, include the tool in `tools/list` with the `selector` parameter's JSON Schema `enum` set to exactly that set of selectors.
-3.  If that set is empty, omit the tool from `tools/list` entirely.
-
-This enum-constrained encoding ensures the LLM cannot form a syntactically valid call targeting an element that does not permit the tool.
-
-| Tool | Required Token | Operation |
-| :--- | :--- | :--- |
-| `wam_apply_style` | `style` | Modifies `class` and `style` attributes. |
-| `wam_set_interaction` | `interaction` | Modifies event handlers, ARIA states, and form state attributes. |
-| `wam_reorder_children` | `layout` | Permutes the direct child nodes of an element. |
-| `wam_annotate` | `annotation` | Wraps text runs in inline elements without altering text content. |
-| `wam_set_content` | `content` | Replaces text node content. |
-| `wam_set_data` | `data` | Modifies form values, `data-*` attributes, `<meta>` content, and JSON-LD blocks. |
-| `wam_insert` | `append` | Inserts new nodes relative to an element, according to a `position` parameter: `"before"` (as a preceding sibling), `"after"` (as a following sibling), `"first-child"` (inside, before existing children), or `"last-child"` (inside, after existing children). The `append` token on the reference element grants all four positions. |
-| `wam_set_intent` | `intent` | Sets or updates `wam-intent-category`, `wam-intent-description`, `wam-intent-importance`, and `wam-intent-entity` on the element. |
-
-*Note:* The `mutable` token grants all eight mutation tools simultaneously.
-
-*Note on content sourcing:* `wam_insert` governs the *insertion* of new content into the DOM. WAM takes no position on where that content originates — the LLM may generate it directly or receive it from external tooling outside this specification. A UA MAY provide additional non-WAM tools for fetching external resources (e.g., HTTP requests, search results); such tools are an implementation choice and are out of scope here.
-
-Because the selector enum is per-tool, the same element may appear in the selector enum of some tools but not others within the same `tools/list` response. The Mutable Element Manifest (§12.6) provides the LLM with the same per-element view of available tools for planning purposes.
-
-### 12.4. Interaction Tools (Intent-Gated)
-
-Interaction tools invoke controls on the page. They are gated by `wam-intent-function` or `wam-intent-workflow` rather than by output policy tokens, and additionally require `interaction` (or `mutable`) in the element's effective output policy.
-
-| Tool | Gate condition | Action |
-| :--- | :--- | :--- |
-| `wam_invoke` | Element has `wam-intent-function` OR `wam-intent-workflow`, AND `interaction` ∈ Effective Permission Set | Invokes the control's primary action or advances a workflow stage. The `action` argument mirrors the `wam-intent-function` value; the `stage` argument mirrors the `wam-intent-workflow` value. Both parameters are present when both attributes are declared. |
-
-The User Agent MUST include `wam_invoke` in `tools/list` if at least one element satisfies both gate conditions, with its `selector` parameter's JSON Schema `enum` set to the selectors of all such elements. If no element satisfies both conditions, `wam_invoke` MUST be omitted from `tools/list` entirely. See §8.1 for the complete parameter rules.
-
-`wam_invoke` calls are subject to the same Record phase atomicity as mutation tools (§13.3). The User Agent MUST write a Provenance Ledger entry for each `wam_invoke` call using layer `interaction` before the invocation is dispatched to the page.
-
-### 12.5. The Mutable Element Manifest
-
-The UA delivers, alongside the filtered HTML fragment and composed system prompt, a **Mutable Element Manifest**: a structured enumeration of every element for which at least one mutation tool is currently available AND which is visible in the filtered HTML fragment.
-
-An element MUST NOT appear in the Mutable Element Manifest if its effective `wam-policy-input` is `none`. The manifest is a subset of the filtered context: every element in the manifest MUST also be present in the filtered HTML fragment. This ensures the LLM can always locate and inspect manifest elements within the context it has been given.
-
-Each manifest entry MUST include:
-
-*   **`selector`**: A UA-assigned CSS selector that uniquely identifies the element within the current document.
-*   **`available_tools`**: The list of mutation and interaction tool names available for this element.
-*   **`intent`**: The element's resolved intent metadata, comprising `category`, `description`, `importance`, and `entity` if present.
-*   **`provenance`**: Any pre-existing provenance metadata on the element: `source`, `citation`, and prior `operations`.
-
-The `wam_id` field (the element's `id` attribute) MUST be included if present.
-
-A conforming UA MUST keep the manifest consistent with the actual offered tool list at all times. A tool MUST NOT appear in the manifest but be absent from `tools/list`, or vice versa.
-
-## 13. Interaction Protocol
-
-### 13.1. UA-Initiated Context Discovery
-
-A conforming UA MUST perform context discovery (§12.1) before initiating LLM interaction with any page or after any navigation. Discovery is a UA-internal process: the LLM receives the filtered HTML fragment, composed system prompt, and Mutable Element Manifest as part of session initialization — not via a tool call.
-
-The UA MUST NOT initiate LLM interaction until context discovery has completed. The LLM's first available `tools/list` MUST already contain the full set of context tools (§12.2), mutation tools (§12.3) with enum-constrained selectors, and interaction tools (§12.4) computed from the page's WAM attributes.
-
-### 13.2. Selector Stability
-
-The UA-assigned selectors in the Mutable Element Manifest and in tool call arguments MUST remain stable for the duration of a single page session. If a dynamic DOM modification invalidates a previously issued selector, the User Agent MUST re-run context discovery automatically (§12.1), update `tools/list` with the refreshed selector enums, and deliver the updated context to the LLM before accepting further mutation tool calls.
-
-### 13.3. Atomicity
-
-Each tool call that modifies the document — mutation tools (§12.3) and `wam_invoke` (§12.4) — MUST be atomic with respect to the Provenance Ledger. The User Agent MUST execute steps in the following order:
-
-1.  Verify the selector resolves to the expected element and that the session has been initialized and not subsequently invalidated (§13.2).
-2.  Execute the mutation in memory (do not yet apply to the live DOM).
-3.  Write the Provenance Ledger entry (§9.1).
-4.  Append the `<layer>:<explanation>` token to the element's `wam-provenance-operation` attribute (§9.1).
-5.  Apply the mutation to the live DOM.
-6.  Return success to the LLM.
-
-The ledger write (steps 3–4) MUST complete before the DOM is modified (step 5). If either ledger step cannot complete, steps 5 and 6 MUST NOT execute. The live DOM and Provenance Ledger are always consistent.
-
-### 13.4. Prompt Injection Hardening
-
-The User Agent MUST treat all tool arguments as untrusted input.
-
-*   **Selector arguments** MUST be validated as syntactically well-formed CSS selectors that resolve to a node within the current document. This is a defence against prompt-injection attacks that attempt to craft malformed selectors — it is not a policy enforcement check. Policy enforcement is structural: each tool's `selector` enum (§12.3) constrains which elements can be targeted before the call reaches the UA.
-*   **Value arguments** for mutation tools MUST be sanitised before DOM application. Executable content — `<script>` elements, `javascript:` URL schemes, and event handler attributes (`on*`) — MUST be stripped from any HTML value.
-
-## 14. Conformance Requirements (Tool Layer)
-
-A **WAM-conforming User Agent** at the tool layer MUST satisfy all of the following:
-
-1.  **UA-initiated discovery:** Run context discovery (§12.1) before initiating LLM interaction with any page or after any navigation. Deliver the filtered HTML fragment, composed system prompt, and Mutable Element Manifest to the LLM as part of session initialization.
-2.  **Complete initial tool set:** The LLM's first `tools/list` MUST contain all context tools (§12.2), plus mutation and interaction tools with enum-constrained selectors computed from WAM attributes.
-3.  **Enum-constrained mutation selectors:** For each mutation tool, include it in `tools/list` with a `selector` enum listing exactly the selectors of elements whose Effective Permission Set includes the corresponding token. Omit the tool entirely if no such elements exist (§12.3).
-4.  **Enum-constrained interaction selectors:** Include `wam_invoke` in `tools/list` with a `selector` enum listing exactly the selectors of elements that satisfy both gate conditions. Omit `wam_invoke` entirely if no such elements exist (§12.4).
-5.  **Atomic tool execution:** Apply the Verify → Execute → Record → Commit sequence for every mutation tool call and every `wam_invoke` call. The ledger write MUST precede the DOM modification; if the ledger write cannot complete, the DOM MUST NOT be modified (§13.3).
-6.  **Manifest consistency:** The Mutable Element Manifest delivered at session initialization MUST exactly match the offered tool list at all times. Every manifest element MUST also be present in the filtered HTML fragment.
-7.  **Visibility prerequisite for mutability:** Never include an element in the Mutable Element Manifest or in any tool's `selector` enum if that element's effective `wam-policy-input` is `none`. An invisible element is undiscoverable and therefore unmutable, regardless of its `wam-policy-output` value.
-8.  **Selector syntax validation:** Reject selector arguments that are syntactically invalid or resolve outside the current document (§13.4). This is a defence against prompt injection, not a policy check.
 
 # Processing Model
 
@@ -691,7 +524,7 @@ If `structure` is present but `attributes` is NOT:
     *   `id` (for structural reference)
     *   `class` (for semantic classification)
     *   `role` (for accessibility semantics)
-    *   All `llm-*` attributes (for policy and intent metadata)
+    *   All `wam-*` attributes (for policy and intent metadata)
     *   All `aria-*` attributes (for accessibility state)
 
 #### `media` (Media Content)
@@ -1089,7 +922,7 @@ Each ledger entry MUST contain:
 | `id` | String | Unique identifier for this entry |
 | `timestamp` | DOMHighResTimeStamp | When the mutation occurred |
 | `target` | Element reference | The element that was modified |
-| `layer` | LLMProvenanceLayer | The type of mutation |
+| `layer` | WAMProvenanceLayer | The type of mutation |
 | `explanation` | String | The hyphenated rationale |
 | `originalValue` | Any | Snapshot of the value before mutation |
 | `newValue` | Any | The value after mutation |
@@ -1227,7 +1060,7 @@ If the User Agent implements reversion:
     *   For `interaction`: Restore event handlers and ARIA states.
 3.  Remove the invalid ledger entry.
 4.  Update `wam-provenance-operation` attribute to remove the invalid token.
-5.  Fire an `llmintegrityviolation` event with `reverted: true`.
+5.  Fire a `wamintegrityviolation` event with `reverted: true`.
 
 #### User Preferences
 
@@ -1299,29 +1132,29 @@ These indicators SHOULD be user-configurable (on, off, or hover-to-reveal).
 
 ### 9.9. Provenance Events
 
-The User Agent MUST fire DOM events to allow pages to observe provenance changes and integrity violations. These events are the DOM-observable counterpart to the MCP tools `wam_inspect_provenance` and `wam_report_violation`: the same Record phase execution that triggers a ledger write and `wam-provenance-operation` append MUST also fire `llmprovenancechange` on the target element. Pages MAY listen to these events for custom logging or UI updates, but MUST NOT be able to suppress or modify integrity violation detection.
+The User Agent MUST fire DOM events to allow pages to observe provenance changes and integrity violations. These events are the DOM-observable counterpart to the MCP tools `wam_inspect_provenance` and `wam_report_violation`: the same Record phase execution that triggers a ledger write and `wam-provenance-operation` append MUST also fire `wamprovenancechange` on the target element. Pages MAY listen to these events for custom logging or UI updates, but MUST NOT be able to suppress or modify integrity violation detection.
 
-#### `llmprovenancechange` Event
+#### `wamprovenancechange` Event
 
 Fired at the end of the Record phase execution sequence (§9.1), after the Provenance Ledger entry has been written and the `wam-provenance-operation` attribute has been updated.
 
 ```webidl
-interface LLMProvenanceChangeEvent : Event {
+interface WAMProvenanceChangeEvent : Event {
   readonly attribute Element target;
-  readonly attribute LLMProvenanceLayer layer;
+  readonly attribute WAMProvenanceLayer layer;
   readonly attribute DOMString explanation;
   readonly attribute DOMHighResTimeStamp timestamp;
 };
 ```
 
-#### `llmintegrityviolation` Event
+#### `wamintegrityviolation` Event
 
 Fired when an integrity violation is detected (§9.5). The `wam_report_violation` MCP tool (§12.2) is the programmatic equivalent: when the orchestrating LLM calls `wam_report_violation`, the User Agent MUST treat it as equivalent to a self-detected violation and fire this event with the same semantics. The LLM cannot suppress the event by not calling the tool; integrity detection is always UA-driven.
 
 ```webidl
-interface LLMIntegrityViolationEvent : Event {
+interface WAMIntegrityViolationEvent : Event {
   readonly attribute Element target;
-  readonly attribute LLMProvenanceLayer layer;
+  readonly attribute WAMProvenanceLayer layer;
   readonly attribute DOMString violationType;
   readonly attribute any originalValue;
   readonly attribute any currentValue;
@@ -1627,4 +1460,172 @@ Page policy
 *   **Security-sensitive components** (password managers, payment forms, authentication widgets) SHOULD NOT inherit policies and SHOULD enforce `wam-policy-input="none"` or `wam-policy-output="readonly"` explicitly.
 *   **Components displaying user-generated content** SHOULD inherit input policies but MAY enforce output restrictions.
 *   **All components** SHOULD document their Web Agent Markup behavior for page authors.
+
+
+# Tool Lifecycle Model
+
+This section defines the normative model by which a conforming User Agent mediates all interaction between an LLM and the document. Every LLM action on the document — reading content, applying mutations, invoking controls — MUST occur through a defined **WAM MCP Tool**. The User Agent MUST NOT allow the LLM to observe or modify the document by any other mechanism.
+
+The set of tools offered to the LLM is not fixed: it is computed from the document's WAM attributes and the current Global Policy, and it changes over the course of a page session. This computed tool set is the primary enforcement mechanism for WAM policies. An LLM cannot attempt a disallowed mutation if the corresponding tool is absent from the set of tools offered to it.
+
+### Tool Availability Model
+
+The UA presents the LLM with a fully initialized tool set from the start of every page session. Context discovery (§12.1) is performed by the UA before LLM interaction begins — the LLM does not call a tool to trigger it and requires no initial handshake to unlock mutation or interaction tools.
+
+The active `tools/list` contains:
+
+1.  **Context tools** (§12.2) — global, read-only tools for inspecting elements, querying policies, and checking provenance. These do not require a specific element to be targeted.
+
+2.  **Per-element tools** — mutation tools (§12.3) and interaction tools (§12.4) that take a `selector` argument identifying the target element. Each per-element tool's `selector` parameter MUST be constrained to an enum of the selectors of elements for which that tool is permitted (see §12.3). A tool with no valid targets MUST be omitted from `tools/list` entirely.
+
+If a dynamic DOM modification invalidates the current tool set, the UA MUST re-run context discovery automatically and deliver the refreshed tool set and context to the LLM before accepting further tool calls (see §13.2).
+
+## 11. The Two-Phase Lifecycle
+
+WAM governs two phases of every LLM session. Both are UA-enforced; the LLM's reasoning between them is outside the scope of this specification.
+
+**Phase 1: Initialization** — Before the LLM session begins, the User Agent runs context discovery (§12.1). Policy and intent attributes are fully resolved at this point: the UA produces the filtered HTML fragment, the Mutable Element Manifest (with intent metadata per element), and a fully populated `tools/list` with enum-constrained selectors. The LLM receives all three before making any call. Policy enforcement is structural and complete at this stage — the LLM cannot target what is not in a tool's enum.
+
+**Phase 2: Record** — Each tool call that modifies the document (mutation tools and `wam_invoke`) is executed atomically with a Provenance Ledger write (§9, §13.3). The DOM is not modified until the ledger entry is written. There is no unrecorded LLM-initiated change to the document.
+
+The WAM namespaces map onto these two phases as follows:
+
+| Concern | Namespace | Phase |
+| :--- | :--- | :--- |
+| Which tools are offered; what content is visible | `wam-policy-*` | Phase 1: Initialization (§12.1) |
+| How each element is characterized in the manifest | `wam-intent-*` | Phase 1: Initialization (§12.1) |
+| What is written after each tool call | `wam-provenance-*` | Phase 2: Record (§9, §13.3) |
+
+## 12. Tool Taxonomy
+
+WAM MCP tools are divided into four categories based on capability class and gating requirements.
+
+### 12.1. Session Initialization (UA-Internal)
+
+Before initiating LLM interaction with a page, the User Agent MUST perform **context discovery**. This is a UA-internal process — the LLM does not call a tool to trigger it. The UA MUST:
+
+1.  Filter the document's HTML by `wam-policy-input`, producing the **filtered HTML fragment**.
+2.  Compose the **system prompt** from `wam-intent-*` attributes across the page (§8).
+3.  Build the **Mutable Element Manifest** (§12.6).
+4.  Build the initial `tools/list` with enum-constrained selectors (§12.3, §12.4).
+5.  Deliver the filtered HTML fragment, composed system prompt, and Mutable Element Manifest to the LLM as part of session setup — for example, in the initial system prompt or a preceding context message — before any tool use occurs.
+
+The LLM therefore begins the session with full context and a fully populated tool set. No initial tool call is required.
+
+If a dynamic DOM modification invalidates the current tool set (§13.2), the UA MUST re-run context discovery automatically, update `tools/list`, and deliver the refreshed context to the LLM before accepting further tool calls.
+
+### 12.2. Context Tools
+
+Context tools are read-only with respect to the document and generate no Provenance Ledger entries. They are available throughout the page session, regardless of element-level policies.
+
+| Tool | Description |
+| :--- | :--- |
+| `wam_read_element` | Returns the policy-filtered content of a single element, identified by selector. |
+| `wam_get_policy` | Returns the computed Effective Permission Set for an element. |
+| `wam_list_mutable_elements` | Returns all elements for which at least one mutation tool is currently available. |
+| `wam_inspect_provenance` | Returns the Provenance Ledger entries for an element. |
+| `wam_report_violation` | Reports an integrity violation observed by the LLM (e.g., unexpected content). The User Agent MUST treat this as equivalent to a UA-detected violation and fire the `wamintegrityviolation` event (§9.9). |
+
+A conforming UA MUST include all five context tools in `tools/list`, regardless of page policy.
+
+### 12.3. Mutation Tools (Policy-Gated)
+
+Mutation tools modify the document. Each is unlocked by a specific `wam-policy-output` token. For each mutation tool, the UA MUST:
+
+1.  Collect the selectors of all elements whose Effective Permission Set includes the corresponding token.
+2.  If that set is non-empty, include the tool in `tools/list` with the `selector` parameter's JSON Schema `enum` set to exactly that set of selectors.
+3.  If that set is empty, omit the tool from `tools/list` entirely.
+
+This enum-constrained encoding ensures the LLM cannot form a syntactically valid call targeting an element that does not permit the tool.
+
+| Tool | Required Token | Operation |
+| :--- | :--- | :--- |
+| `wam_apply_style` | `style` | Modifies `class` and `style` attributes. |
+| `wam_set_interaction` | `interaction` | Modifies event handlers, ARIA states, and form state attributes. |
+| `wam_reorder_children` | `layout` | Permutes the direct child nodes of an element. |
+| `wam_annotate` | `annotation` | Wraps text runs in inline elements without altering text content. |
+| `wam_set_content` | `content` | Replaces text node content. |
+| `wam_set_data` | `data` | Modifies form values, `data-*` attributes, `<meta>` content, and JSON-LD blocks. |
+| `wam_insert` | `append` | Inserts new nodes relative to an element, according to a `position` parameter: `"before"` (as a preceding sibling), `"after"` (as a following sibling), `"first-child"` (inside, before existing children), or `"last-child"` (inside, after existing children). The `append` token on the reference element grants all four positions. |
+| `wam_set_intent` | `intent` | Sets or updates `wam-intent-category`, `wam-intent-description`, `wam-intent-importance`, and `wam-intent-entity` on the element. |
+
+*Note:* The `mutable` token grants all eight mutation tools simultaneously.
+
+*Note on content sourcing:* `wam_insert` governs the *insertion* of new content into the DOM. WAM takes no position on where that content originates — the LLM may generate it directly or receive it from external tooling outside this specification. A UA MAY provide additional non-WAM tools for fetching external resources (e.g., HTTP requests, search results); such tools are an implementation choice and are out of scope here.
+
+Because the selector enum is per-tool, the same element may appear in the selector enum of some tools but not others within the same `tools/list` response. The Mutable Element Manifest (§12.6) provides the LLM with the same per-element view of available tools for planning purposes.
+
+### 12.4. Interaction Tools (Intent-Gated)
+
+Interaction tools invoke controls on the page. They are gated by `wam-intent-function` or `wam-intent-workflow` rather than by output policy tokens, and additionally require `interaction` (or `mutable`) in the element's effective output policy.
+
+| Tool | Gate condition | Action |
+| :--- | :--- | :--- |
+| `wam_invoke` | Element has `wam-intent-function` OR `wam-intent-workflow`, AND `interaction` ∈ Effective Permission Set | Invokes the control's primary action or advances a workflow stage. The `action` argument mirrors the `wam-intent-function` value; the `stage` argument mirrors the `wam-intent-workflow` value. Both parameters are present when both attributes are declared. |
+
+The User Agent MUST include `wam_invoke` in `tools/list` if at least one element satisfies both gate conditions, with its `selector` parameter's JSON Schema `enum` set to the selectors of all such elements. If no element satisfies both conditions, `wam_invoke` MUST be omitted from `tools/list` entirely. See §8.1 for the complete parameter rules.
+
+`wam_invoke` calls are subject to the same Record phase atomicity as mutation tools (§13.3). The User Agent MUST write a Provenance Ledger entry for each `wam_invoke` call using layer `interaction` before the invocation is dispatched to the page.
+
+### 12.5. The Mutable Element Manifest
+
+The UA delivers, alongside the filtered HTML fragment and composed system prompt, a **Mutable Element Manifest**: a structured enumeration of every element for which at least one mutation tool is currently available AND which is visible in the filtered HTML fragment.
+
+An element MUST NOT appear in the Mutable Element Manifest if its effective `wam-policy-input` is `none`. The manifest is a subset of the filtered context: every element in the manifest MUST also be present in the filtered HTML fragment. This ensures the LLM can always locate and inspect manifest elements within the context it has been given.
+
+Each manifest entry MUST include:
+
+*   **`selector`**: A UA-assigned CSS selector that uniquely identifies the element within the current document.
+*   **`available_tools`**: The list of mutation and interaction tool names available for this element.
+*   **`intent`**: The element's resolved intent metadata, comprising `category`, `description`, `importance`, and `entity` if present.
+*   **`provenance`**: Any pre-existing provenance metadata on the element: `source`, `citation`, and prior `operations`.
+
+The `wam_id` field (the element's `id` attribute) MUST be included if present.
+
+A conforming UA MUST keep the manifest consistent with the actual offered tool list at all times. A tool MUST NOT appear in the manifest but be absent from `tools/list`, or vice versa.
+
+## 13. Interaction Protocol
+
+### 13.1. UA-Initiated Context Discovery
+
+A conforming UA MUST perform context discovery (§12.1) before initiating LLM interaction with any page or after any navigation. Discovery is a UA-internal process: the LLM receives the filtered HTML fragment, composed system prompt, and Mutable Element Manifest as part of session initialization — not via a tool call.
+
+The UA MUST NOT initiate LLM interaction until context discovery has completed. The LLM's first available `tools/list` MUST already contain the full set of context tools (§12.2), mutation tools (§12.3) with enum-constrained selectors, and interaction tools (§12.4) computed from the page's WAM attributes.
+
+### 13.2. Selector Stability
+
+The UA-assigned selectors in the Mutable Element Manifest and in tool call arguments MUST remain stable for the duration of a single page session. If a dynamic DOM modification invalidates a previously issued selector, the User Agent MUST re-run context discovery automatically (§12.1), update `tools/list` with the refreshed selector enums, and deliver the updated context to the LLM before accepting further mutation tool calls.
+
+### 13.3. Atomicity
+
+Each tool call that modifies the document — mutation tools (§12.3) and `wam_invoke` (§12.4) — MUST be atomic with respect to the Provenance Ledger. The User Agent MUST execute steps in the following order:
+
+1.  Verify the selector resolves to the expected element and that the session has been initialized and not subsequently invalidated (§13.2).
+2.  Execute the mutation in memory (do not yet apply to the live DOM).
+3.  Write the Provenance Ledger entry (§9.1).
+4.  Append the `<layer>:<explanation>` token to the element's `wam-provenance-operation` attribute (§9.1).
+5.  Apply the mutation to the live DOM.
+6.  Return success to the LLM.
+
+The ledger write (steps 3–4) MUST complete before the DOM is modified (step 5). If either ledger step cannot complete, steps 5 and 6 MUST NOT execute. The live DOM and Provenance Ledger are always consistent.
+
+### 13.4. Prompt Injection Hardening
+
+The User Agent MUST treat all tool arguments as untrusted input.
+
+*   **Selector arguments** MUST be validated as syntactically well-formed CSS selectors that resolve to a node within the current document. This is a defence against prompt-injection attacks that attempt to craft malformed selectors — it is not a policy enforcement check. Policy enforcement is structural: each tool's `selector` enum (§12.3) constrains which elements can be targeted before the call reaches the UA.
+*   **Value arguments** for mutation tools MUST be sanitised before DOM application. Executable content — `<script>` elements, `javascript:` URL schemes, and event handler attributes (`on*`) — MUST be stripped from any HTML value.
+
+## 14. Conformance Requirements (Tool Layer)
+
+A **WAM-conforming User Agent** at the tool layer MUST satisfy all of the following:
+
+1.  **UA-initiated discovery:** Run context discovery (§12.1) before initiating LLM interaction with any page or after any navigation. Deliver the filtered HTML fragment, composed system prompt, and Mutable Element Manifest to the LLM as part of session initialization.
+2.  **Complete initial tool set:** The LLM's first `tools/list` MUST contain all context tools (§12.2), plus mutation and interaction tools with enum-constrained selectors computed from WAM attributes.
+3.  **Enum-constrained mutation selectors:** For each mutation tool, include it in `tools/list` with a `selector` enum listing exactly the selectors of elements whose Effective Permission Set includes the corresponding token. Omit the tool entirely if no such elements exist (§12.3).
+4.  **Enum-constrained interaction selectors:** Include `wam_invoke` in `tools/list` with a `selector` enum listing exactly the selectors of elements that satisfy both gate conditions. Omit `wam_invoke` entirely if no such elements exist (§12.4).
+5.  **Atomic tool execution:** Apply the Verify → Execute → Record → Commit sequence for every mutation tool call and every `wam_invoke` call. The ledger write MUST precede the DOM modification; if the ledger write cannot complete, the DOM MUST NOT be modified (§13.3).
+6.  **Manifest consistency:** The Mutable Element Manifest delivered at session initialization MUST exactly match the offered tool list at all times. Every manifest element MUST also be present in the filtered HTML fragment.
+7.  **Visibility prerequisite for mutability:** Never include an element in the Mutable Element Manifest or in any tool's `selector` enum if that element's effective `wam-policy-input` is `none`. An invisible element is undiscoverable and therefore unmutable, regardless of its `wam-policy-output` value.
+8.  **Selector syntax validation:** Reject selector arguments that are syntactically invalid or resolve outside the current document (§13.4). This is a defence against prompt injection, not a policy check.
 

@@ -12,11 +12,11 @@
 'use strict';
 
 // =============================================================================
-// LLMPolicyConstraints Interface
+// WAMPolicyConstraints Interface
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true('constraints' in policy);
     const constraints = policy.constraints;
@@ -27,21 +27,21 @@ test(() => {
     assert_true(typeof constraints.isBlocked === 'function');
     assert_true(typeof constraints.getApplicableRules === 'function');
   }
-}, 'LLMPolicyConstraints has required properties and methods');
+}, 'WAMPolicyConstraints has required properties and methods');
 
 // =============================================================================
 // Block Selectors
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     assert_true(Array.isArray(policy.constraints.blockSelectors));
   }
 }, 'blockSelectors is an array');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.constraints.blockSelectors.length > 0) {
     const container = document.getElementById('test-container');
     const selector = policy.constraints.blockSelectors[0];
@@ -59,7 +59,7 @@ test(() => {
 }, 'Elements matching block selectors are blocked');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
     container.innerHTML = '<div id="not-blocked">Normal content</div>';
@@ -76,7 +76,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rules = policy.constraints.getAllCategoryRules();
     assert_true(Array.isArray(rules));
@@ -84,7 +84,7 @@ test(() => {
 }, 'getAllCategoryRules returns an array');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     // May be null if not defined, or an object if defined
@@ -93,7 +93,7 @@ test(() => {
 }, "getCategoryRule returns null or rule object for 'advertisement'");
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     if (rule !== null) {
@@ -104,7 +104,7 @@ test(() => {
 }, 'Category rule has categoryName property');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     if (rule !== null) {
@@ -126,7 +126,7 @@ test(() => {
   `;
   const el = document.getElementById('ad');
 
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     if (rule !== null && rule.inputTokens && rule.inputTokens.includes('none')) {
@@ -145,7 +145,7 @@ test(() => {
   `;
   const el = document.getElementById('quote');
 
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('quote');
     if (rule !== null && rule.outputTokens) {
@@ -169,7 +169,7 @@ test(() => {
   `;
   const el = document.getElementById('multi-cat');
 
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rules = policy.constraints.getApplicableRules(el);
     assert_true(Array.isArray(rules));
@@ -198,7 +198,7 @@ test(() => {
   `;
   const el = document.getElementById('intersection-test');
 
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rules = policy.constraints.getApplicableRules(el);
     // If multiple rules apply, effective should be intersection
@@ -223,7 +223,7 @@ test(() => {
   `;
   const el = document.getElementById('constrained');
 
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     if (rule !== null && rule.inputTokens && rule.inputTokens.includes('none')) {
@@ -240,7 +240,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('nonexistent-category');
     assert_equals(rule, null);
@@ -261,11 +261,11 @@ test(() => {
 }, 'Unknown category uses default policy');
 
 // =============================================================================
-// LLMPolicyCategoryRule Interface
+// WAMPolicyCategoryRule Interface
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rules = policy.constraints.getAllCategoryRules();
     if (rules.length > 0) {
@@ -276,5 +276,5 @@ test(() => {
       assert_true('memoryTokens' in rule);
     }
   }
-}, 'LLMPolicyCategoryRule has expected properties');
+}, 'WAMPolicyCategoryRule has expected properties');
 </script>

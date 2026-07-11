@@ -16,14 +16,14 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_true('wamPolicy' in el);
   assert_true('wamIntent' in el);
   assert_true('wamProvenance' in el);
 }, 'Element has all three namespace interfaces');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'style',
     'wam-intent-category': 'quote',
     'wam-provenance-source': 'https://example.com'
@@ -39,7 +39,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-input': 'none',
     'wam-intent-category': 'quote',
     'wam-intent-importance': 'critical'
@@ -53,7 +53,7 @@ test(() => {
 }, 'Policy takes precedence over intent for visibility');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'readonly',
     'wam-intent-description': 'Rewrite this completely'
   });
@@ -75,7 +75,7 @@ test(() => {
   const el = document.getElementById('ad');
 
   // Global policy may have category rule for 'advertisement'
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const rule = policy.constraints.getCategoryRule('advertisement');
     if (rule !== null && rule.inputTokens && rule.inputTokens.includes('none')) {
@@ -91,7 +91,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'content'
   });
 
@@ -129,7 +129,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-license': 'CC-BY-ND',
     'wam-intent-description': 'Modify this text freely'
   });
@@ -194,28 +194,28 @@ test(() => {
 }, 'buildWAMContext respects intent importance');
 
 // =============================================================================
-// getLLMContextRepresentation Integration
+// getWAMContextRepresentation Integration
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-input': 'structure text',
     'data-secret': 'hidden-value'
   });
   el.textContent = 'Visible text';
 
-  const repr = el.getLLMContextRepresentation();
+  const repr = el.getWAMContextRepresentation();
   assert_true(typeof repr === 'string');
   assert_true(repr.includes('Visible text') || repr.includes('div'));
   // Attributes might be filtered
-}, 'getLLMContextRepresentation filters based on policy');
+}, 'getWAMContextRepresentation filters based on policy');
 
 // =============================================================================
 // Mutation Permission Check Integration
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'annotation',
     'wam-intent-category': 'code-block'
   });
@@ -230,7 +230,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-policy-output': 'readonly',
     'wam-intent-category': 'legal-disclaimer'
   });
@@ -251,8 +251,8 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  assert_true('onllmpolicyviolation' in document);
-}, 'document.onllmpolicyviolation exists');
+  assert_true('onwampolicyviolation' in document);
+}, 'document.onwampolicyviolation exists');
 
 test(() => {
   const violation = {
@@ -265,13 +265,13 @@ test(() => {
     toJSON: () => ({})
   };
 
-  const event = new LLMPolicyViolationEvent('llmpolicyviolation', {
+  const event = new WAMPolicyViolationEvent('wampolicyviolation', {
     violation: violation
   });
 
-  assert_equals(event.type, 'llmpolicyviolation');
+  assert_equals(event.type, 'wampolicyviolation');
   assert_equals(event.violation.deniedPermission, 'content');
-}, 'LLMPolicyViolationEvent can be constructed');
+}, 'WAMPolicyViolationEvent can be constructed');
 
 // =============================================================================
 // Nested Elements Integration
@@ -320,7 +320,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
 
   const policy1 = el.wamPolicy;
   const policy2 = el.wamPolicy;

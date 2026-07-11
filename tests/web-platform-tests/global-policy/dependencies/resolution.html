@@ -12,11 +12,11 @@
 'use strict';
 
 // =============================================================================
-// LLMPolicyDependency Interface
+// WAMPolicyDependency Interface
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const deps = policy.constraints.dependencies;
     assert_true(Array.isArray(deps));
@@ -24,7 +24,7 @@ test(() => {
 }, 'dependencies is an array');
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.constraints.dependencies.length > 0) {
     const dep = policy.constraints.dependencies[0];
     assert_true('trigger' in dep);
@@ -32,14 +32,14 @@ test(() => {
     assert_true('scope' in dep);
     assert_true('failureMode' in dep);
   }
-}, 'LLMPolicyDependency has required properties');
+}, 'WAMPolicyDependency has required properties');
 
 // =============================================================================
 // Dependency Trigger and Requires
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.constraints.dependencies.length > 0) {
     const dep = policy.constraints.dependencies[0];
     assert_true(typeof dep.trigger === 'string');
@@ -52,7 +52,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.constraints.dependencies.length > 0) {
     const dep = policy.constraints.dependencies[0];
     assert_true(['input', 'output', 'both'].includes(dep.scope));
@@ -64,7 +64,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null && policy.constraints.dependencies.length > 0) {
     const dep = policy.constraints.dependencies[0];
     assert_true(['omit-trigger', 'error'].includes(dep.failureMode));
@@ -76,7 +76,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
 
@@ -109,7 +109,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
 
@@ -141,7 +141,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
 
@@ -179,7 +179,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
 
@@ -215,7 +215,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const deps = policy.constraints.dependencies.filter(d => d.scope === 'input');
     if (deps.length > 0) {
@@ -230,7 +230,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const deps = policy.constraints.dependencies.filter(d => d.scope === 'output');
     if (deps.length > 0) {
@@ -245,7 +245,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const deps = policy.constraints.dependencies.filter(d => d.scope === 'both');
     if (deps.length > 0) {
@@ -260,7 +260,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const omitted = policy.resolveDependencies([]);
     assert_true(Array.isArray(omitted));
@@ -273,7 +273,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
     container.innerHTML = `
@@ -297,7 +297,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const policy = document.llmGlobalPolicy;
+  const policy = document.wamGlobalPolicy;
   if (policy !== null) {
     const container = document.getElementById('test-container');
 

@@ -12,7 +12,7 @@
 'use strict';
 
 // =============================================================================
-// LLMProvenanceLedger Interface
+// WAMProvenanceLedger Interface
 // =============================================================================
 
 test(() => {
@@ -94,7 +94,7 @@ test(() => {
 }, 'getEntriesForElement returns an array');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   // Element not in DOM and no mutations
   const entries = document.wamProvenanceLedger.getEntriesForElement(el);
   assert_equals(entries.length, 0);
@@ -169,12 +169,12 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  assert_true('onllmintegrityviolation' in document);
-}, 'document.onllmintegrityviolation event handler exists');
+  assert_true('onwamintegrityviolation' in document);
+}, 'document.onwamintegrityviolation event handler exists');
 
 async_test(t => {
   // This test simulates listening for integrity violations
-  document.onllmintegrityviolation = t.step_func_done(event => {
+  document.onwamintegrityviolation = t.step_func_done(event => {
     assert_true('target' in event);
     assert_true('layer' in event);
     assert_true('originalValue' in event);
@@ -247,30 +247,30 @@ test(() => {
 }, 'Ledger length is read-only');
 
 // =============================================================================
-// LLMProvenanceChangeEvent
+// WAMProvenanceChangeEvent
 // =============================================================================
 
 test(() => {
-  assert_true('onllmprovenancechange' in document);
-}, 'document.onllmprovenancechange event handler exists');
+  assert_true('onwamprovenancechange' in document);
+}, 'document.onwamprovenancechange event handler exists');
 
 test(() => {
-  const event = new LLMProvenanceChangeEvent('llmprovenancechange', {
+  const event = new WAMProvenanceChangeEvent('wamprovenancechange', {
     target: document.body,
     layer: 'content',
     explanation: 'Updated heading text',
     timestamp: performance.now()
   });
 
-  assert_equals(event.type, 'llmprovenancechange');
+  assert_equals(event.type, 'wamprovenancechange');
   assert_equals(event.target, document.body);
   assert_equals(event.layer, 'content');
   assert_equals(event.explanation, 'Updated heading text');
   assert_true(typeof event.timestamp === 'number');
-}, 'LLMProvenanceChangeEvent can be constructed');
+}, 'WAMProvenanceChangeEvent can be constructed');
 
 test(() => {
-  const event = new LLMProvenanceChangeEvent('llmprovenancechange', {
+  const event = new WAMProvenanceChangeEvent('wamprovenancechange', {
     target: document.body,
     layer: 'style'
   });
@@ -278,10 +278,10 @@ test(() => {
   // Default values
   assert_equals(event.explanation, '');
   assert_equals(event.timestamp, 0);
-}, 'LLMProvenanceChangeEvent has default values');
+}, 'WAMProvenanceChangeEvent has default values');
 
 async_test(t => {
-  document.onllmprovenancechange = t.step_func_done(event => {
+  document.onwamprovenancechange = t.step_func_done(event => {
     assert_true('target' in event);
     assert_true('layer' in event);
     assert_true('explanation' in event);
@@ -293,11 +293,11 @@ async_test(t => {
 }, 'Provenance change event handler can be set');
 
 // =============================================================================
-// LLMIntegrityViolationEvent
+// WAMIntegrityViolationEvent
 // =============================================================================
 
 test(() => {
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'content',
     violationType: 'missing-ledger-entry',
@@ -306,17 +306,17 @@ test(() => {
     reverted: false
   });
 
-  assert_equals(event.type, 'llmintegrityviolation');
+  assert_equals(event.type, 'wamintegrityviolation');
   assert_equals(event.target, document.body);
   assert_equals(event.layer, 'content');
   assert_equals(event.violationType, 'missing-ledger-entry');
   assert_equals(event.originalValue, 'original');
   assert_equals(event.currentValue, 'modified');
   assert_equals(event.reverted, false);
-}, 'LLMIntegrityViolationEvent can be constructed');
+}, 'WAMIntegrityViolationEvent can be constructed');
 
 test(() => {
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'data'
   });
@@ -324,10 +324,10 @@ test(() => {
   // Default values
   assert_equals(event.violationType, 'missing-ledger-entry');
   assert_equals(event.reverted, false);
-}, 'LLMIntegrityViolationEvent has default values');
+}, 'WAMIntegrityViolationEvent has default values');
 
 test(() => {
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'content',
     violationType: 'layer-mismatch',
@@ -338,17 +338,17 @@ test(() => {
 
   assert_equals(event.violationType, 'layer-mismatch');
   assert_equals(event.reverted, true);
-}, 'LLMIntegrityViolationEvent supports layer-mismatch violation type');
+}, 'WAMIntegrityViolationEvent supports layer-mismatch violation type');
 
 test(() => {
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'data',
     violationType: 'tampered-attribute'
   });
 
   assert_equals(event.violationType, 'tampered-attribute');
-}, 'LLMIntegrityViolationEvent supports tampered-attribute violation type');
+}, 'WAMIntegrityViolationEvent supports tampered-attribute violation type');
 
 // =============================================================================
 // hasAttributeEntry Validation
@@ -404,7 +404,7 @@ test(() => {
 
 test(() => {
   // content layer corresponds to text modifications
-  const event = new LLMProvenanceChangeEvent('llmprovenancechange', {
+  const event = new WAMProvenanceChangeEvent('wamprovenancechange', {
     target: document.body,
     layer: 'content',
     explanation: 'Modified text content'
@@ -414,7 +414,7 @@ test(() => {
 
 test(() => {
   // style layer corresponds to class/style changes
-  const event = new LLMProvenanceChangeEvent('llmprovenancechange', {
+  const event = new WAMProvenanceChangeEvent('wamprovenancechange', {
     target: document.body,
     layer: 'style',
     explanation: 'Changed CSS class'
@@ -424,7 +424,7 @@ test(() => {
 
 test(() => {
   // topology layer corresponds to structural changes
-  const event = new LLMProvenanceChangeEvent('llmprovenancechange', {
+  const event = new WAMProvenanceChangeEvent('wamprovenancechange', {
     target: document.body,
     layer: 'topology',
     explanation: 'Reordered children'
@@ -437,7 +437,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  // Verify LLMProvenanceLedgerEntry interface
+  // Verify WAMProvenanceLedgerEntry interface
   // We create a mock scenario by checking what properties should exist
   const ledger = document.wamProvenanceLedger;
 
@@ -450,7 +450,7 @@ test(() => {
   // Properties
   assert_true('length' in ledger);
   assert_true('hasIntegrityViolations' in ledger);
-}, 'LLMProvenanceLedger has complete interface');
+}, 'WAMProvenanceLedger has complete interface');
 
 // =============================================================================
 // Integrity Validation Triggers
@@ -479,7 +479,7 @@ test(() => {
 
 test(() => {
   // missing-ledger-entry: mutation without provenance tracking
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'content',
     violationType: 'missing-ledger-entry'
@@ -489,7 +489,7 @@ test(() => {
 
 test(() => {
   // layer-mismatch: provenance-operation declares wrong layer
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'style',
     violationType: 'layer-mismatch'
@@ -499,7 +499,7 @@ test(() => {
 
 test(() => {
   // tampered-attribute: provenance-operation was modified after initial write
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'data',
     violationType: 'tampered-attribute'
@@ -513,7 +513,7 @@ test(() => {
 
 test(() => {
   // reverted=true indicates UA rolled back the change
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'content',
     violationType: 'missing-ledger-entry',
@@ -528,7 +528,7 @@ test(() => {
 
 test(() => {
   // reverted=false indicates change was flagged but not rolled back
-  const event = new LLMIntegrityViolationEvent('llmintegrityviolation', {
+  const event = new WAMIntegrityViolationEvent('wamintegrityviolation', {
     target: document.body,
     layer: 'style',
     violationType: 'layer-mismatch',
@@ -539,7 +539,7 @@ test(() => {
 }, 'Integrity violation can indicate non-reversion');
 
 // =============================================================================
-// Shadow DOM Support (via LLMProvenanceLedger)
+// Shadow DOM Support (via WAMProvenanceLedger)
 // =============================================================================
 
 test(() => {
@@ -548,7 +548,7 @@ test(() => {
   // Shadow DOM methods should exist
   assert_true(typeof ledger.getShadowSummary === 'function');
   assert_true(typeof ledger.getShadowRootsWithMutations === 'function');
-}, 'LLMProvenanceLedger has shadow DOM support methods');
+}, 'WAMProvenanceLedger has shadow DOM support methods');
 
 test(() => {
   const shadowRoots = document.wamProvenanceLedger.getShadowRootsWithMutations();

@@ -16,22 +16,22 @@
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'quote' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'quote' });
   assert_equals(el.wamIntent.category, 'quote');
 }, 'wam-intent-category is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'custom-category' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'custom-category' });
   assert_equals(el.wamIntent.category, 'custom-category');
 }, 'Custom category values are accepted');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': '' });
+  const el = createWAMElement('div', { 'wam-intent-category': '' });
   assert_equals(el.wamIntent.category, '');
 }, 'Empty category is handled');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamIntent.category, null);
 }, 'Missing category attribute returns null');
 
@@ -40,49 +40,49 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'critical' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'critical' });
   assert_equals(el.wamIntent.importance, 'critical');
 }, "wam-intent-importance='critical' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'high' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'high' });
   assert_equals(el.wamIntent.importance, 'high');
 }, "wam-intent-importance='high' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'normal' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'normal' });
   assert_equals(el.wamIntent.importance, 'normal');
 }, "wam-intent-importance='normal' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'low' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'low' });
   assert_equals(el.wamIntent.importance, 'low');
 }, "wam-intent-importance='low' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'background' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'background' });
   assert_equals(el.wamIntent.importance, 'background');
 }, "wam-intent-importance='background' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamIntent.importance, 'normal');
 }, 'Default importance is normal');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'CRITICAL' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'CRITICAL' });
   assert_equals(el.wamIntent.importance, 'critical');
 }, 'Importance parsing is case-insensitive');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'invalid' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'invalid' });
   // Invalid values should fall back to 'normal'
   assert_equals(el.wamIntent.importance, 'normal');
 }, 'Invalid importance falls back to normal');
 
 for (const level of VALID_IMPORTANCE_LEVELS) {
   test(() => {
-    const el = createLLMElement('div', { 'wam-intent-importance': level });
+    const el = createWAMElement('div', { 'wam-intent-importance': level });
     assert_equals(el.wamIntent.importance, level);
   }, `Valid importance level '${level}' is accepted`);
 }
@@ -92,17 +92,17 @@ for (const level of VALID_IMPORTANCE_LEVELS) {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-entity': 'https://www.wikidata.org/wiki/Q42' });
+  const el = createWAMElement('div', { 'wam-intent-entity': 'https://www.wikidata.org/wiki/Q42' });
   assert_equals(el.wamIntent.entity, 'https://www.wikidata.org/wiki/Q42');
 }, 'wam-intent-entity with Wikidata URI is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-entity': 'https://schema.org/Person' });
+  const el = createWAMElement('div', { 'wam-intent-entity': 'https://schema.org/Person' });
   assert_equals(el.wamIntent.entity, 'https://schema.org/Person');
 }, 'wam-intent-entity with Schema.org URI is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamIntent.entity, null);
 }, 'Missing entity attribute returns null');
 
@@ -111,21 +111,21 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-intent-description': 'Summarize this paragraph in one sentence.'
   });
   assert_equals(el.wamIntent.description, 'Summarize this paragraph in one sentence.');
 }, 'wam-intent-description is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-intent-description': 'Do not modify this content under any circumstances.'
   });
   assert_equals(el.wamIntent.description, 'Do not modify this content under any circumstances.');
 }, 'Custom descriptions with any text are accepted');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamIntent.description, null);
 }, 'Missing description attribute returns null');
 
@@ -134,17 +134,17 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('button', { 'wam-intent-function': 'submit' });
+  const el = createWAMElement('button', { 'wam-intent-function': 'submit' });
   assert_equals(el.wamIntent.function, 'submit');
 }, 'wam-intent-function is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('button', { 'wam-intent-function': 'custom-action' });
+  const el = createWAMElement('button', { 'wam-intent-function': 'custom-action' });
   assert_equals(el.wamIntent.function, 'custom-action');
 }, 'Custom function values are accepted');
 
 test(() => {
-  const el = createLLMElement('button', {});
+  const el = createWAMElement('button', {});
   assert_equals(el.wamIntent.function, null);
 }, 'Missing function attribute returns null');
 
@@ -153,17 +153,17 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-workflow': 'step' });
+  const el = createWAMElement('div', { 'wam-intent-workflow': 'step' });
   assert_equals(el.wamIntent.workflow, 'step');
 }, 'wam-intent-workflow is parsed correctly');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-workflow': 'prerequisite' });
+  const el = createWAMElement('div', { 'wam-intent-workflow': 'prerequisite' });
   assert_equals(el.wamIntent.workflow, 'prerequisite');
 }, "wam-intent-workflow='prerequisite' is parsed correctly");
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_equals(el.wamIntent.workflow, null);
 }, 'Missing workflow attribute returns null');
 
@@ -172,27 +172,27 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_false(el.wamIntent.hasIntent);
 }, 'hasIntent is false when no intent attributes are set');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'quote' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'quote' });
   assert_true(el.wamIntent.hasIntent);
 }, 'hasIntent is true when category is set');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-importance': 'critical' });
+  const el = createWAMElement('div', { 'wam-intent-importance': 'critical' });
   assert_true(el.wamIntent.hasIntent);
 }, 'hasIntent is true when importance is non-default');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-description': 'test' });
+  const el = createWAMElement('div', { 'wam-intent-description': 'test' });
   assert_true(el.wamIntent.hasIntent);
 }, 'hasIntent is true when description is set');
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-entity': 'https://example.com' });
+  const el = createWAMElement('div', { 'wam-intent-entity': 'https://example.com' });
   assert_true(el.wamIntent.hasIntent);
 }, 'hasIntent is true when entity is set');
 
@@ -201,7 +201,7 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', {
+  const el = createWAMElement('div', {
     'wam-intent-category': 'quote',
     'wam-intent-importance': 'high',
     'wam-intent-entity': 'https://example.com/source',
@@ -220,22 +220,22 @@ test(() => {
 // =============================================================================
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'summary' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'summary' });
   assert_true(el.wamIntent.isLexiconCategory());
 }, "Lexicon category 'summary' is recognized");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'code-block' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'code-block' });
   assert_true(el.wamIntent.isLexiconCategory());
 }, "Lexicon category 'code-block' is recognized");
 
 test(() => {
-  const el = createLLMElement('div', { 'wam-intent-category': 'custom-unknown' });
+  const el = createWAMElement('div', { 'wam-intent-category': 'custom-unknown' });
   assert_false(el.wamIntent.isLexiconCategory());
 }, 'Custom category is not a lexicon category');
 
 test(() => {
-  const el = createLLMElement('div', {});
+  const el = createWAMElement('div', {});
   assert_false(el.wamIntent.isLexiconCategory());
 }, 'No category returns false for isLexiconCategory');
 </script>
