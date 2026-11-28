@@ -712,9 +712,9 @@ In that case the user agent MUST do one of the following:
 * produce the output without using the content that triggers the obligation; or
 * decline to produce the output.
 
-In both cases the user agent MUST tell the reader that content was left out or that the request was declined because of the author's rules, and SHOULD offer the reader the original document.
+In both cases the user agent MUST tell the reader that content was left out or that the request was declined because of the author's rules, and MUST identify the original document so that the reader can consult it.
 
-When a reader asks for something that the rules do not permit, such as a summary without a required disclaimer or a paraphrase in place of an exact clause, the user agent MUST either decline or produce an output that meets the rules. In both cases it MUST tell the reader which part of the request it did not follow, and why.
+When a reader asks for something that the rules do not permit, such as a summary without a required disclaimer or a paraphrase in place of an exact clause, the user agent MUST either decline or produce an output that meets the rules. In both cases it MUST tell the reader which part of the request it did not follow, and why, and MUST identify the original document so that the reader can consult it.
 
 <div class="example" id="example-derived">
 The document is the one in the first example of [[#intro]]. A reader asks for a summary.

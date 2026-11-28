@@ -14,8 +14,16 @@ The publisher marks the quotation `exact` and names its attribution with `wam-po
   <p id="report">Auditors began reviewing the accounts in March.</p>
   <blockquote id="q1" wam-policy-output="exact" wam-policy-requires="q1-who">The funds were misappropriated.</blockquote>
   <p id="q1-who" wam-policy-output="exact">So claimed the opposition leader, who provided no evidence.</p>
+  <blockquote id="q2" wam-policy-output="exact">Every invoice was approved in the usual way.</blockquote>
+  <p id="q2-who" wam-policy-output="exact">The finance director said this in a statement.</p>
   <p id="disclaimer" wam-intent-importance="critical" wam-policy-output="exact">No finding of wrongdoing has been made.</p>
 </article>
+```
+
+The document names the file in its head, so it is a source (Page-level policy, "The `wam-policy` link type"):
+
+```html
+<link rel="wam-policy" href="/wam-policy.json">
 ```
 
 ```json
@@ -32,4 +40,4 @@ A conforming user agent does the following.
 5. `#report` is replaceable, so a generated segment can summarize it.
 6. The panel shows which text is exact and where it came from (Telling the reader what is what, items 1 and 2).
 
-If the model was not given the quotation, none of this applies. A user agent may avoid an obligation by not giving the model the triggering content (Obligations, note). If `#q1-who` were withheld, the user agent would leave `#q1` out or decline, and tell the reader (Derived output, "When an obligation cannot be met").
+If the model was not given a quotation, that quotation's obligations do not arise, because a user agent may avoid an obligation by not giving the model the triggering content (Obligations, note). The disclaimer is still carried whenever the article is used (item 3). If `#q1-who` were withheld, the user agent would leave `#q1` out or decline, and tell the reader, identifying the original document (Derived output, "When an obligation cannot be met").

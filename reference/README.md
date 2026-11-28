@@ -69,9 +69,9 @@ conditions after a change, and obligations 1 to 5; nothing else.
   (`parsePageDefaultOutput`); attribute values and category rules keep the table mapping.
 - `isWithinThirdParty` is same-document; `isThirdPartyContent` also follows the container element and is what
   obligation 7 uses.
-- `requiredCarried` also applies obligation 1: the exact unit of every exact node that is given, or that lies in
-  an element that must be carried, must be included (or one of the unit's signal ancestors). Such elements are
-  reported once, under the higher obligation, when they also fail 3 to 5.
+- `requiredCarried` also applies obligation 1: the exact unit of every exact node that is given must be included
+  (or one of the unit's signal ancestors). Carrying an element does not trigger obligation 1. An element that fails
+  obligation 1 and one of 3 to 5 is reported once, under the higher obligation.
 - Post-change conditions use `snapshotBeforeChange` + `checkAfterChange` (pairs and named elements are fixed before
   the change; "emptied" = had child nodes, has none). `checkAnnotateResult` checks text and selector-match limits.
   `checkInsertedContent(root, {target, removes})` also checks duplicate IDs and non-element children.

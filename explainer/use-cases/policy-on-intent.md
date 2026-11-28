@@ -16,6 +16,12 @@ The archive labels the content with `wam-intent-category` and caps the speech la
 </div>
 ```
 
+The document names the file in its head, so it is a source (Page-level policy, "The `wam-policy` link type"):
+
+```html
+<link rel="wam-policy" href="/wam-policy.json">
+```
+
 ```json
 { "constraints": { "category-rules": { "historical-quote": { "wam-policy-output": "exact" } } } }
 ```

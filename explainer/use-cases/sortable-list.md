@@ -16,6 +16,12 @@ The site marks the list `reorder`. A policy file withholds the email addresses.
 </ul>
 ```
 
+The document names the file in its head, so it is a source (Page-level policy, "The `wam-policy` link type"):
+
+```html
+<link rel="wam-policy" href="/wam-policy.json">
+```
+
 ```json
 { "constraints": { "block-selectors": [".recruiter-email"] } }
 ```
@@ -30,4 +36,4 @@ The reader asks: "Sort these jobs by highest salary first." A conforming user ag
 5. After the change, every required element and every named companion must still be in the document. This list has none, so the check passes.
 6. The user agent appends `reorder` to `wam-provenance-operation` on `#jobs`. It shows the reader that the page was changed and lets them restore the date order (Provenance marking, "On the author's page"; Telling the reader what is what, item 3).
 
-The same markup affects summaries. Without `replace`, the list is exact in a derived output too, and its exact unit is `#jobs` as a whole (Derived output, "Exact units"). A summary can include the whole list or leave it out, but cannot include a reworded entry.
+The same markup affects summaries. Without `replace`, the list is exact in a derived output too, and its exact unit is `#jobs` as a whole (Derived output, "Exact units"). If the list was given to the model, the summary must include it whole (Obligations, item 1), leaving out the withheld spans and indicating that something was left out (Derived output, "Structure"). It cannot include a reworded entry.

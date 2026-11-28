@@ -98,7 +98,7 @@ The table describes the attribute on an element. A page-wide default is treated 
 
 ### What must be carried
 
-- **Required content.** `wam-intent-importance="critical"` makes an element required. It is carried into every output that uses anything from the section it is in.
+- **Required content.** `wam-intent-importance="critical"` makes an element required. It is carried into every summary or other new output that uses anything from the section it is in, and it cannot be removed from the page.
 - **Companions.** `wam-policy-requires` on an element names other elements that must accompany it wherever it is used. A quotation names its attribution this way.
 - **Citations.** Content with `wam-provenance-citation` carries the citation into every output that includes its exact words.
 
@@ -120,11 +120,11 @@ A page with no markup at all is outside the standard.
 
 ### No override by the reader
 
-The standard exists to give authors an assurance, and readers the same assurance about what they are shown. A user agent that let a reader switch the rules off could give neither. Where a request cannot be met within the rules, the user agent says so and offers the original.
+The standard exists to give authors an assurance, and readers the same assurance about what they are shown. A user agent that let a reader switch the rules off could give neither. Where a request cannot be met within the rules, the user agent says so and identifies the original document.
 
 An author who wants content to be adaptable, for example summarized on a small screen or in speech, marks it `replace`.
 
-### Generated text accompanies exact words and does not replace them
+### Generated text accompanies exact words
 
 A reader can ask for a contract clause in plain English. The user agent shows the generated explanation next to the exact clause, and tells the reader that it kept the original because the author requires it. This is the general rule for exact content: if the model is given it, the output includes it.
 
@@ -154,7 +154,7 @@ An author wraps comments and other content they did not write in an element with
 
 ### Reports need the reader's consent
 
-An author can ask for reports when the rules block something, and can run rules in a trial mode that reports without enforcing. A report reveals that a reader uses a model-based user agent, so none is sent unless the reader has agreed for that site. The default is off, and the user agent asks.
+An author can ask for reports when the rules block something, and can run rules in a trial mode that reports without enforcing. A report reveals that a reader uses a model-based user agent, so none is sent unless the reader has agreed for that site. The default is off. A user agent that can ask the reader is expected to ask once per site.
 
 The trial mode suspends only the rules about changing and carrying content. Withholding, retention limits, the marking of exact words and citations stay in force.
 

@@ -19,7 +19,7 @@ Web Agent Markup is a transformation contract embedded in HTML. When a language 
 <aside wam-policy-input="none">Editor's note, not for publication.</aside>
 ```
 
-In any summary of this page, the quotation appears exactly as written and with its attribution, the disclaimer appears word for word, the editor's note is never given to the model, and the reader can tell the author's words from generated ones.
+In any summary of this page, the disclaimer appears word for word. If the summary draws on the quotation, the quotation appears exactly as written and with its attribution. The editor's note is never given to the model, and the reader can tell the author's words from generated ones.
 
 ## The attributes
 

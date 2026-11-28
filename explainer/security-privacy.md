@@ -53,7 +53,7 @@ No.
 
 **Do features in this specification allow an origin some measure of control over a user agent's native UI?**
 
-An author's rules determine what a user agent may show: exact content appears as written, required content appears, and the user agent marks which words are the author's. The author does not control how any of this looks or sounds. A document that requests reports can cause the user agent to ask the reader for consent, at most once per origin.
+An author's rules determine what a user agent may show. Exact content that the model was given appears as written, required content appears when its section is used, and the user agent marks which words are the author's. The author does not control how any of this looks or sounds. A document that requests reports can cause the user agent to ask the reader for consent. The spec says a user agent should not ask again for the same origin once the reader has answered.
 
 **What temporary identifiers do the features in this specification create or expose to the web?**
 
@@ -65,7 +65,7 @@ A framed document follows its own rules, and cannot be looser than what the embe
 
 **How do the features in this specification work in the context of a browser's Private Browsing or Incognito mode?**
 
-The same way. A user agent would be expected not to persist content or report choices beyond such a session.
+The spec says nothing specific about these modes. Its retention limits apply in the same way.
 
 **Does this specification have both "Security Considerations" and "Privacy Considerations" sections?**
 
@@ -93,8 +93,8 @@ Not directly. Assistive technology that uses a model is a user agent under the s
 
 **What should this questionnaire have asked?**
 
-*Can a page use the feature to mislead a reader?* Yes, to the extent that an author can mark content misleadingly. The spec states that it trusts the author and does not try to detect this.
+*Misleading markup.* An author can mark content misleadingly, and the feature would then mislead the reader. The spec states that it trusts the author and does not try to detect this.
 
-*Can content from a third party use the feature against the author?* The spec limits this. Inside content marked with `wam-provenance-source`, policy attributes can only tighten and every other attribute is ignored, so a comment cannot open the page to rewriting or force itself into every summary. This depends on the author marking such content.
+*Third-party content used against the author.* The spec limits this. Inside content marked with `wam-provenance-source`, policy attributes can only tighten and every other attribute is ignored, so a comment cannot open the page to rewriting or force itself into every summary. This depends on the author marking such content.
 
-*Can an author use the feature against the reader?* An author can require content to be included and can prevent paraphrase, and the reader cannot override that. The reader can always open the original document, and the user agent tells the reader when a request was declined or content was left out because of the author's rules.
+*The feature used against the reader.* An author can require content to be included and can prevent paraphrase, and the reader cannot override that. The user agent tells the reader when a request was declined or content was left out because of the author's rules, and identifies the original document so the reader can consult it.

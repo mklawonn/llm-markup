@@ -16,6 +16,12 @@ The database marks the contract section `annotate` and gives it the category `le
 </section>
 ```
 
+The document names the file in its head, so it is a source (Page-level policy, "The `wam-policy` link type"):
+
+```html
+<link rel="wam-policy" href="/wam-policy.json">
+```
+
 ```json
 { "constraints": { "category-rules": { "legal": { "wam-policy-output": "annotate" } } } }
 ```
