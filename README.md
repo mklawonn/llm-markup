@@ -41,7 +41,7 @@ bikeshed spec spec/index.bs index.html
 
 Until November 2026 this repository held a much larger design with policy, intent and provenance namespaces, a JSON global policy, license enforcement and a tool lifecycle based on the Model Context Protocol. That design was withdrawn. Its spec, WebIDL, JSON schema, examples and tests were removed because they no longer describe this proposal. They remain in the git history at commit `e1a0cb2`.
 
-The tutorial website in the `llm-markup-site` repository still describes the withdrawn design.
+The tutorial website in the `llm-markup-site` repository describes the current design.
 
 ## License
 
