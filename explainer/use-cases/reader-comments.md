@@ -23,7 +23,7 @@ The site wraps each comment in an element with `wam-provenance-source` and `wam-
 ### Outcome
 A conforming user agent does the following.
 
-1. `#comment-2` carries the source attribute but is not itself within third-party content, so the site's `exact` applies to it (Effective policy, "Third-party content" note).
+1. `#comment-2` carries the source attribute but is not itself within third-party content, so the site's `exact` applies to it (Effective policy, "Third-party content", note).
 2. `#c2-text` is within third-party content. Its `free` is tightened with the inherited `exact`. It ends up with no page grants and is exact (Effective policy, "The algorithm" step 5). The commenter has not opened anything to rewriting.
 3. The user agent ignores `wam-intent-importance` on `#c2-text`, so it is not required (Third-party content). No answer has to include it.
 4. `#c3-text` says `none`, which tightens `all`, so it is withheld and not given to the model (What the model may be given). A commenter can hide their own comment this way.

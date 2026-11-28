@@ -28,8 +28,8 @@ The reader asks: "Rewrite this page in modern English." A conforming user agent 
 1. `#commentary` inherits `free`. It has all five page grants and is replaceable.
 2. `#speech` inherits `free`. The category rule tightens it: no page grants, and exact (Effective policy, "The algorithm"). It is also a unit root, because its category has a rule that gives an output value (Derived output, "Exact units").
 3. The model proposes rewriting the commentary. `replace` is in its page grants, so this is permitted (Changes to the author's page).
-4. The model proposes replacing the whole transcript. `#transcript` has `replace`, but a descendant whose page grants lack `replace` must remain, unchanged and in order. `#speech` stays (same section, Replace).
-5. The user agent appends `replace` and `generate` to `wam-provenance-operation` on the changed element, shows that the page was changed, and lets the reader restore it (Provenance marking; Telling the reader what is what, item 3).
+4. The model proposes replacing the whole transcript. `#transcript` has `replace`, but a descendant whose page grants lack `replace` must remain, unchanged and in order. `#speech` stays (Changes to the author's page, Replace).
+5. The user agent appends `replace` to `wam-provenance-operation` on the changed element, marks inserted children `generate`, shows that the page was changed, and lets the reader restore it (Provenance marking; Telling the reader what is what, item 3).
 
 The page shows modern commentary around the original speech. If the reader asks for a translation panel instead, `#speech` is exact. The user agent includes it whole, in the original wording, and the translation is a generated segment next to it (Derived output, "Obligations" item 1).
 
