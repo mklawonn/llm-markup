@@ -47,19 +47,21 @@ describe('WAM-Policy header', () => {
     assert.equal(out(H('output=wild')).replaceable, false);
   });
   test('output inner list is read as a list of grants', () => {
+    // as a page default a list of grants leaves derived-replaceable true; only `exact` makes it exact
     const o = out(H('output=(annotate add)'));
-    assert.deepEqual([grants(o), o.replaceable], [['add', 'annotate'], false]);
+    assert.deepEqual([grants(o), o.replaceable], [['add', 'annotate'], true]);
     const r = out(H('output=(reorder replace)'));
     assert.deepEqual([grants(r), r.replaceable], [['reorder', 'replace'], true]);
   });
   test('output inner list: empty list, keyword inside list with others, strings inside', () => {
     assert.equal(out(H('output=()')).replaceable, false);                  // empty => exact
     assert.equal(grants(out(H('output=(free annotate)'))).length, 0);       // combining => exact
-    assert.equal(out(H('output=(annotate "add")')).replaceable, false);     // String member: wrong type => exact
+    assert.equal(grants(out(H('output=(free free)'))).length, 5);           // repeated token counts once
+    assert.equal(out(H('output=(annotate "add")')).replaceable, false);     // non-Token item: not allowed => exact
     assert.equal(grants(out(H('output=(annotate "add")'))).length, 0);
     assert.equal(out(H('output=(annotate 1)')).replaceable, false);
   });
-  test('inner list holding only a keyword reads as that keyword (README ambiguity)', () => {
+  test('inner list items are joined with spaces and read as the attribute value would be', () => {
     assert.equal(out(H('output=(auto)')).replaceable, true);
     assert.equal(grants(out(H('output=(free)'))).length, 5);
   });

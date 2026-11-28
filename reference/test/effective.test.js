@@ -4,7 +4,7 @@ import {
   signalParent, signalAncestors, signalRoot, indexTemplates, isWithinThirdParty, categoriesOf,
   effectiveInput, effectiveOutput, effectiveMemory, isWithheld, isExact, isReplaceable, pageGrants,
   effectiveCitation, isRequired, importanceOf, requiresIds, getAttr, inheritedPolicy,
-  setContainerElement, containerElementOf,
+  setContainerElement, containerElementOf, isThirdPartyContent,
 } from '../src/index.js';
 import { load, $, grants, fillFrame } from '../support/helpers.js';
 
@@ -64,7 +64,7 @@ describe('effective policy: nearest ancestor and shadow/slot/template', () => {
   test('page default applies where nothing sets the attribute', () => {
     const d = load('<p id="a">x</p>', { header: 'output=(annotate), memory=session, input=all' });
     assert.deepEqual(grants(pageGrants($(d, 'a'))), ['annotate']);
-    assert.equal(isExact($(d, 'a')), true);
+    assert.equal(isReplaceable($(d, 'a')), true, 'a list of grants as page default stays replaceable in derived output');
     assert.equal(effectiveMemory($(d, 'a')), 'session');
   });
   test('unparseable header: everything withheld, exact, memory none', () => {
@@ -310,7 +310,7 @@ describe('frames (real iframes in jsdom)', () => {
     assert.equal(grants(effectiveOutput($(inner, 'p'))).length, 5);
   });
   test('block-selector in the embedding document applies to the container and so to the framed content', () => {
-    const d = load('<link rel="wam-policy" href="/p.json"><iframe id="f" class="ads"></iframe>', { files: [rules({ 'block-selectors': ['.ads'] })] });
+    const d = load('<iframe id="f" class="ads"></iframe>', { head: '<link rel="wam-policy" href="/p.json">', files: [rules({ 'block-selectors': ['.ads'] })] });
     const inner = fillFrame(d, 'f', '<p id="p">x</p>');
     assert.equal(isWithheld($(inner, 'p')), true);
   });
@@ -319,19 +319,23 @@ describe('frames (real iframes in jsdom)', () => {
     const inner = fillFrame(d, 'f', '<p id="p">x</p>', { header: 'output=(annotate)' });
     assert.deepEqual(grants(effectiveOutput($(inner, 'p'))), ['annotate']);
   });
-  test('container with wam-provenance-source makes the framed document third-party content', () => {
+  test('container with wam-provenance-source: framed content is third-party content for obligation 7 but not "within third-party content"', () => {
     const d = page('wam-provenance-source="https://ads.example/" wam-policy-output="annotate"');
     const inner = fillFrame(d, 'f', '<p id="p" wam-policy-output="free" wam-intent-importance="critical" wam-intent-category="x">x</p>', { header: 'output=free' });
-    assert.equal(isWithinThirdParty($(inner, 'p')), true);
-    assert.equal(isWithinThirdParty(inner.documentElement), true);
-    assert.equal(isRequired($(inner, 'p')), false);
-    assert.deepEqual(categoriesOf($(inner, 'p')), []);
+    assert.equal(isThirdPartyContent($(inner, 'p')), true);
+    assert.equal(isThirdPartyContent(inner.documentElement), true);
+    assert.equal(isWithinThirdParty($(inner, 'p')), false, 'same-document only');
+    // the framed document's own attributes apply to its own content
+    assert.equal(isRequired($(inner, 'p')), true);
+    assert.deepEqual(categoriesOf($(inner, 'p')), ['x']);
+    // the container's policy is still a ceiling
     assert.deepEqual(grants(pageGrants($(inner, 'p'))), ['annotate']);
   });
   test('third-party container located inside third-party content', () => {
     const d = load('<section wam-provenance-source=""><iframe id="f"></iframe></section>');
     const inner = fillFrame(d, 'f', '<p id="p">x</p>');
-    assert.equal(isWithinThirdParty($(inner, 'p')), true);
+    assert.equal(isThirdPartyContent($(inner, 'p')), true);
+    assert.equal(isWithinThirdParty($(inner, 'p')), false);
   });
   test('nested frames compose ceilings', () => {
     const d = page('wam-policy-output="annotate reorder"');

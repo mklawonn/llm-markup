@@ -15,14 +15,18 @@ describe('wam-policy-input', () => {
     assert.equal(parseInput('None'), 'none');
   });
   test('any other value, including empty, is none', () => {
-    for (const v of ['', 'yes', 'true', 'allow', ' all', 'all ', 'all none']) assert.equal(parseInput(v), 'none', JSON.stringify(v));
+    for (const v of ['', ' ', 'yes', 'true', 'allow', 'all none']) assert.equal(parseInput(v), 'none', JSON.stringify(v));
+  });
+  test('leading and trailing ASCII whitespace is ignored', () => {
+    assert.equal(parseInput(' all'), 'all');
+    assert.equal(parseInput('\tALL\n'), 'all');
   });
 });
 
 describe('wam-policy-memory', () => {
   test('keywords', () => {
     assert.equal(parseMemory('none'), 'none');
-    assert.equal(parseMemory('Session'), 'session');
+    assert.equal(parseMemory(' Session '), 'session');
     assert.equal(parseMemory('USER'), 'user');
   });
   test('other values are none', () => {
@@ -58,7 +62,7 @@ describe('wam-policy-output', () => {
     assert.deepEqual(out('free replace'), [[], false]);
     assert.deepEqual(out('exact add'), [[], false]);
     assert.deepEqual(out('auto exact'), [[], false]);
-    assert.deepEqual(out('free free'), [[], false]); // keyword repeated: read as combining (README)
+    assert.deepEqual(out('free free'), [[...GRANTS].sort(), true]); // a token that appears more than once counts once
   });
 });
 
@@ -67,17 +71,19 @@ describe('wam-intent-importance', () => {
     for (const k of ['critical', 'high', 'normal', 'low', 'background']) assert.equal(parseImportance(k.toUpperCase()), k);
   });
   test('other values, including empty, are critical', () => {
-    for (const v of ['', 'urgent', 'high low', ' high']) assert.equal(parseImportance(v), 'critical');
+    for (const v of ['', 'urgent', 'high low']) assert.equal(parseImportance(v), 'critical');
+    assert.equal(parseImportance('  high\n'), 'high');
   });
 });
 
 describe('list-valued attributes', () => {
   test('requires: ASCII-whitespace-separated IDs, compared exactly (case kept)', () => {
     assert.deepEqual(parseRequires(' a  B\tc\n'), ['a', 'B', 'c']);
+    assert.deepEqual(parseRequires('a a b'), ['a', 'b'], 'a token that appears more than once counts once');
     assert.deepEqual(parseRequires(''), []);
   });
   test('category: labels lowercased', () => {
-    assert.deepEqual(parseCategories('Legal quote'), ['legal', 'quote']);
+    assert.deepEqual(parseCategories('Legal quote LEGAL'), ['legal', 'quote']);
   });
   test('operation: names, optional explanation, malformed entries flagged not dropped', () => {
     const e = parseOperation('include generate:summary add:Bad replace: fly annotate:ok-1');

@@ -71,14 +71,15 @@ export function containerElementOf(document) {
 
 // ---- enumeration -------------------------------------------------------
 
-/** Children in the sense used for subtrees: light children plus open shadow root children. Template contents excluded. */
+/** Signal children: light children, open shadow root children, and template contents. */
 function childrenOf(node) {
   const out = [...node.childNodes];
   if (isElement(node) && node.shadowRoot) out.push(...node.shadowRoot.childNodes);
+  if (isElement(node) && node.localName === 'template' && node.content) out.push(...node.content.childNodes);
   return out;
 }
 
-/** Nodes of the subtree of `node`, itself first, light and open-shadow descendants (not template contents). */
+/** Nodes of the signal subtree of `node`, itself first (light, open shadow and template contents). */
 export function subtreeNodes(node) {
   const out = [];
   const visit = (n) => { out.push(n); for (const c of childrenOf(n)) visit(c); };
@@ -88,7 +89,7 @@ export function subtreeNodes(node) {
 
 export function subtreeElements(node) { return subtreeNodes(node).filter(isElement); }
 
-/** All elements of a document, including open shadow trees. */
+/** All elements of a document, including open shadow trees and template contents. */
 export function allElements(document) {
   return document.documentElement ? subtreeElements(document.documentElement) : [];
 }

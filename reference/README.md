@@ -50,28 +50,47 @@ tree before computing policy for nodes inside template contents. Shadow roots ne
 
 ### Report-only
 
+Report-only is on only if the document has at least one source of page-level policy and every source (header,
+header-named file, each policy link's file) turns it on. It suspends the "Permitted when" conditions, the
+conditions after a change, and obligations 1 to 5; nothing else.
+
 - `checkOperation` returns `wouldRefuse` (the check result) and `permitted` (always true when report-only is on).
 - `checkAfterChange` returns `violations` always, and `mustRevert` only when enforced.
-- `checkObligations` returns `violations` always, `blocking` empty in report-only (except input-rule violations, which still apply), and `presentation.enforced`.
-- The flag comes from the page policy (`report-only` in a header or file) or the `reportOnly` option.
+- `checkObligations` returns `violations` always and `blocking` empty in report-only, except input-rule violations
+  (obligation `null`), which still apply. Obligations 6 and 7 always apply (`presentation.enforced` is always true).
+- The flag comes from the page policy or the `reportOnly` option.
 
-### Output shape of `checkObligations`
+### Revised-spec decisions worth knowing
 
-`violations` entries: `{obligation: 1..5 | null, kind, element, ...}`. `kind` is `not-included` (1), `cut` (2),
-`not-carried` (3, 4, 5), `cannot-be-met` (any; the obligation names a withheld element, an unknown ID or an
-unusable exact unit), `withheld-*` (obligation null: the input rule). `presentation` lists what obligations
-6 and 7 require the output to present (`citations`, `thirdParty`); presentation cannot be checked.
+- Own content excludes the spec's attributes (metadata). `hasOwnContent`, `isGivenInFull`: an element is given in full
+  when every non-withheld node of its signal subtree that has own content is in the given set.
+- Signal subtree = light children, open shadow tree, and template contents. All enumeration uses it.
+- Policy links: `<link>` children of `<head>` only. Page-default output lists keep derived-replaceable true
+  (`parsePageDefaultOutput`); attribute values and category rules keep the table mapping.
+- `isWithinThirdParty` is same-document; `isThirdPartyContent` also follows the container element and is what
+  obligation 7 uses.
+- `requiredCarried` also applies obligation 1: the exact unit of every exact node that is given, or that lies in
+  an element that must be carried, must be included (or one of the unit's signal ancestors). Such elements are
+  reported once, under the higher obligation, when they also fail 3 to 5.
+- Post-change conditions use `snapshotBeforeChange` + `checkAfterChange` (pairs and named elements are fixed before
+  the change; "emptied" = had child nodes, has none). `checkAnnotateResult` checks text and selector-match limits.
+  `checkInsertedContent(root, {target, removes})` also checks duplicate IDs and non-element children.
+
+### Examples directory
+
+`test/examples-dir.test.js` loads `../examples/*.html` with the policy files named by their policy links, checks
+every entry of `../examples/expectations.json`, and validates each `*.policy.json`. Entries that are wrong in the
+examples (not in the spec) go in `KNOWN_EXAMPLE_DEFECTS` in that file, with a reason.
 
 ## Not implemented
 
 - Fetching, CORS, reports and their consent rules, retention timing, model I/O, UI, demarcation (the reader-facing
   requirements), writing provenance on output, screenshots.
-- Checking the results of Annotate (text unchanged, visible and legible) and the "no other attribute changed" rule;
+- Checking that annotated content stays visible and legible, and the "no other attribute changed" rule;
   `checkOperation` decides permission only.
 - `wam-intent-importance` ordering when content does not fit (`SHOULD` only).
 - Closed shadow roots cannot be enumerated.
 
 ## Ambiguities and decisions
 
-See the report delivered with this implementation. Each decision is also marked where it is made in
-`src/` and covered by tests named after the behaviour.
+See the reports delivered with this implementation; decisions are covered by tests named after the behaviour.

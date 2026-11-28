@@ -1,5 +1,5 @@
 // Section "Attributes": value parsing for every attribute defined there.
-import { splitAsciiWhitespace, asciiLower } from './util.js';
+import { splitAsciiWhitespace, asciiLower, trimAscii } from './util.js';
 
 export const GRANTS = Object.freeze(['annotate', 'reorder', 'add', 'fill', 'replace']);
 const OUTPUT_KEYWORDS = ['auto', 'exact', 'free'];
@@ -14,14 +14,14 @@ const MEMORY_ORDER = ['none', 'session', 'user'];
  */
 export function parseInput(value) {
   if (typeof value !== 'string') return 'none';
-  const v = asciiLower(value);
+  const v = asciiLower(trimAscii(value));
   return v === 'all' ? 'all' : 'none';
 }
 
 /** wam-policy-memory. Anything not `none`/`session`/`user` is `none`. */
 export function parseMemory(value) {
   if (typeof value !== 'string') return 'none';
-  const v = asciiLower(value);
+  const v = asciiLower(trimAscii(value));
   return MEMORY_ORDER.includes(v) ? v : 'none';
 }
 
@@ -37,16 +37,17 @@ export function autoOutput() {
  * wam-policy-output. Returns an output policy (page grants, derived-replaceable).
  * @returns {OutputPolicy}
  */
-export function parseOutput(value) {
+export function parseOutput(value, { pageDefault = false } = {}) {
   if (typeof value !== 'string') return exactOutput();
-  const tokens = splitAsciiWhitespace(value).map(asciiLower);
+  // a token that appears more than once counts once
+  const tokens = [...new Set(splitAsciiWhitespace(value).map(asciiLower))];
   if (tokens.length === 0) return exactOutput(); // empty (or whitespace-only) string
   const isKeyword = (t) => OUTPUT_KEYWORDS.includes(t);
   for (const t of tokens) {
     if (!isKeyword(t) && !GRANTS.includes(t)) return exactOutput(); // undefined token
   }
   if (tokens.some(isKeyword)) {
-    // a keyword must stand alone (even `free free` counts as combining; see README)
+    // a keyword must stand alone
     if (tokens.length !== 1) return exactOutput();
     switch (tokens[0]) {
       case 'auto': return autoOutput();
@@ -55,7 +56,8 @@ export function parseOutput(value) {
     }
   }
   const grants = new Set(tokens);
-  return { grants, replaceable: grants.has('replace') };
+  // As a page default a list of grants leaves derived-replaceable true ("Combining sources").
+  return { grants, replaceable: pageDefault || grants.has('replace') };
 }
 
 const IMPORTANCE = ['critical', 'high', 'normal', 'low', 'background'];
@@ -63,7 +65,7 @@ const IMPORTANCE = ['critical', 'high', 'normal', 'low', 'background'];
 /** wam-intent-importance. Absent => `normal` (caller handles absence); invalid => `critical`. */
 export function parseImportance(value) {
   if (typeof value !== 'string') return 'normal';
-  const v = asciiLower(value);
+  const v = asciiLower(trimAscii(value));
   return IMPORTANCE.includes(v) ? v : 'critical';
 }
 export { IMPORTANCE };
@@ -71,13 +73,13 @@ export { IMPORTANCE };
 /** wam-policy-requires: list of IDs, compared exactly (case-sensitive). */
 export function parseRequires(value) {
   if (typeof value !== 'string') return [];
-  return splitAsciiWhitespace(value);
+  return [...new Set(splitAsciiWhitespace(value))];
 }
 
 /** wam-intent-category: list of labels, ASCII-lowercased (see README ambiguity). */
 export function parseCategories(value) {
   if (typeof value !== 'string') return [];
-  return splitAsciiWhitespace(value).map(asciiLower);
+  return [...new Set(splitAsciiWhitespace(value).map(asciiLower))];
 }
 
 export const OPERATION_NAMES = Object.freeze([
@@ -135,6 +137,8 @@ export function tighten(attr, a, b) {
     default: throw new TypeError(`not a policy attribute: ${attr}`);
   }
 }
+/** Page-default form of a wam-policy-output value (see parseOutput). */
+export function parsePageDefaultOutput(value) { return parseOutput(value, { pageDefault: true }); }
 export function parsePolicyValue(attr, value) {
   switch (attr) {
     case 'wam-policy-input': return parseInput(value);

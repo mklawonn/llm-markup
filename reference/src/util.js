@@ -7,6 +7,9 @@ export function splitAsciiWhitespace(value) {
   return String(value).split(ASCII_WS).filter((s) => s !== '');
 }
 
+/** Strip leading and trailing ASCII whitespace. */
+export function trimAscii(s) { return String(s).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, ''); }
+
 /** ASCII-only lowercase (leaves non-ASCII letters alone). */
 export function asciiLower(s) {
   return String(s).replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));

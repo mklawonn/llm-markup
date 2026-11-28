@@ -1,5 +1,5 @@
 // Section "Policy files".
-import { parseInput, parseOutput, parseMemory } from './attributes.js';
+import { parseInput, parseOutput, parsePageDefaultOutput, parseMemory } from './attributes.js';
 import { emptySource } from './header.js';
 
 const POLICY_ATTRS = ['wam-policy-input', 'wam-policy-output', 'wam-policy-memory'];
@@ -55,7 +55,7 @@ export function parsePolicyFile(text, opts = {}) {
       if (!isObject(json.defaults)) throw new Error('defaults must be an object');
       const d = readAttrObject(json.defaults, 'defaults');
       if (has(d, 'wam-policy-input')) src.defaults['wam-policy-input'] = parseInput(d['wam-policy-input']);
-      if (has(d, 'wam-policy-output')) src.defaults['wam-policy-output'] = parseOutput(d['wam-policy-output']);
+      if (has(d, 'wam-policy-output')) src.defaults['wam-policy-output'] = parsePageDefaultOutput(d['wam-policy-output']);
       if (has(d, 'wam-policy-memory')) src.defaults['wam-policy-memory'] = parseMemory(d['wam-policy-memory']);
     }
     if (has(json, 'constraints')) {

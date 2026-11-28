@@ -1,5 +1,5 @@
 // Section "Changes to the author's page".
-import { isElement, subtreeNodes, subtreeElements, allElements, nodeDocument } from './dom.js';
+import { isElement, subtreeNodes, subtreeElements, allElements, nodeDocument, inSubtree, resolveId } from './dom.js';
 import {
   pageGrants, isRequired, requiresIds, resolveRequires, scopeOf, policyDocument,
 } from './effective.js';
@@ -54,7 +54,7 @@ export function checkOperation(op, options = {}) {
       result.mustRemain = subtreeElements(target).slice(1).filter((d) => !pageGrants(d).has('replace'));
       for (const removed of op.removes ?? []) {
         for (const m of result.mustRemain) {
-          if (m === removed || removed.contains?.(m)) result.reasons.push({ code: 'must-remain', element: m });
+          if (inSubtree(m, removed)) result.reasons.push({ code: 'must-remain', element: m });
         }
       }
       break;
@@ -69,59 +69,88 @@ export function checkOperation(op, options = {}) {
  * Restrictions on content inserted under Add or Replace. Returns violations;
  * these apply in report-only mode too.
  * @param {Node} root a node or DocumentFragment holding the inserted content
+ * @param {{target?: Element, removes?: Node[]}} [options]
+ *   target: the element the content is inserted into; its tree is checked for ID reuse.
+ *   removes: nodes the same change removes (their IDs may be reused).
  */
-export function checkInsertedContent(root) {
+export function checkInsertedContent(root, options = {}) {
   const violations = [];
-  const provenance = new Set(['wam-provenance-source', 'wam-provenance-citation', 'wam-provenance-operation']);
+  const provenance = 'wam-provenance-operation';
+  const removedIds = new Set();
+  for (const r of options.removes ?? []) for (const n of subtreeNodes(r)) if (isElement(n) && n.id) removedIds.add(n);
+  const seenIds = new Set();
   const walk = (n) => {
     if (isElement(n)) {
       if (n.localName === 'script') violations.push({ code: 'script-element', element: n });
       for (const a of n.getAttributeNames()) {
         if (/^on/i.test(a)) violations.push({ code: 'event-handler', element: n, attribute: a });
-        if (ATTRIBUTES.includes(a.toLowerCase()) && !provenance.has(a.toLowerCase())) {
+        if (ATTRIBUTES.includes(a.toLowerCase()) && a.toLowerCase() !== provenance) {
           violations.push({ code: 'wam-attribute', element: n, attribute: a });
         }
         if (/^\s*javascript:/i.test(n.getAttribute(a).replace(/[\t\n\r]/g, '')) && ['href', 'src', 'action', 'formaction', 'xlink:href', 'data'].includes(a.toLowerCase())) {
           violations.push({ code: 'javascript-url', element: n, attribute: a });
         }
       }
+      const id = n.getAttribute('id');
+      if (id) {
+        const existing = options.target ? resolveId(options.target, id) : null;
+        if (seenIds.has(id) || (existing && !removedIds.has(existing))) violations.push({ code: 'duplicate-id', element: n, id });
+        seenIds.add(id);
+      }
     }
     for (const c of n.childNodes) walk(c);
   };
+  // Add and Replace insert elements as children of the target.
+  if (root.nodeType === 11) {
+    for (const c of root.childNodes) if (!isElement(c)) violations.push({ code: 'not-an-element', node: c });
+  }
   walk(root);
   return violations;
 }
 
 // ---- conditions after a change ------------------------------------------
 
-const EMBEDDED = new Set(['img', 'video', 'audio', 'canvas', 'svg', 'iframe', 'object', 'embed', 'picture', 'input', 'select', 'textarea', 'meter', 'progress']);
+const inDocument = (el, doc) => el.isConnected && nodeDocument(el) === doc;
+const matchesSafe = (el, sel) => { try { return el.matches(sel); } catch { return false; } };
 
-/** "Not empty": non-whitespace text in the subtree, or the element/a descendant is embedded content or a form control. */
-export function isNonEmpty(el) {
-  return subtreeNodes(el).some((n) =>
-    (n.nodeType === 3 && /[^\t\n\f\r ]/.test(n.data)) || (isElement(n) && EMBEDDED.has(n.localName)));
+/** An element is emptied by a change if it had child nodes before and has none after. */
+function emptiedSince(rec, doc) {
+  return rec.hadChildren && rec.element.childNodes.length === 0 && inDocument(rec.element, doc);
 }
 
-const inDocument = (el, doc) => el.isConnected && nodeDocument(el) === doc;
+const track = (el) => ({ element: el, hadChildren: el.childNodes.length > 0 });
 
 /**
  * Record the state needed to check the conditions after a change. Call before the change.
  * Elements are tracked by identity, so the change must be made in place.
+ * @param {Document} document
+ * @param {{annotate?: Element}} [opts] annotate: the target of an Annotate operation about to be made
  */
-export function snapshotBeforeChange(document) {
+export function snapshotBeforeChange(document, opts = {}) {
   const els = allElements(document);
   const policy = getPagePolicy(document);
-  const matches = (el, sel) => { try { return el.matches(sel); } catch { return false; } };
-  return {
+  const selectors = [...policy.blockSelectors, ...policy.dependencies.flatMap((d) => [d.trigger, d.requires])];
+  const snap = {
     document,
-    required: els.filter(isRequired),
-    requires: new Map(els.filter((e) => requiresIds(e).length).map((e) => [e, resolveRequires(e).map((r) => r.element)])),
-    // for each dependency: elements that matched `requires`, with their scope at that time
-    dependencies: policy.dependencies.map((d) => ({
-      ...d,
-      requiresBefore: els.filter((e) => matches(e, d.requires)).map((e) => ({ element: e, scope: scopeOf(e) })),
+    required: els.filter(isRequired).map(track),
+    // named elements, as resolved before the change
+    requires: els.filter((e) => requiresIds(e).length).map((e) => ({
+      holder: e, named: resolveRequires(e).map((r) => r.element).filter(Boolean).map(track),
     })),
+    // pairs that matched trigger and requires of one constraint with the same scope, before the change
+    dependencyPairs: [],
+    selectorState: new Map(els.map((e) => [e, selectors.map((sel) => matchesSafe(e, sel))])),
+    selectors,
   };
+  policy.dependencies.forEach((d, index) => {
+    const triggers = els.filter((e) => matchesSafe(e, d.trigger));
+    const reqs = els.filter((e) => matchesSafe(e, d.requires));
+    for (const t of triggers) for (const r of reqs) {
+      if (scopeOf(t) === scopeOf(r)) snap.dependencyPairs.push({ constraint: index, trigger: t, other: track(r) });
+    }
+  });
+  if (opts.annotate) snap.annotate = { element: opts.annotate, text: opts.annotate.textContent };
+  return snap;
 }
 
 /**
@@ -132,41 +161,40 @@ export function checkAfterChange(before, options = {}) {
   const doc = before.document;
   const reportOnly = options.reportOnly ?? getPagePolicy(doc).reportOnly;
   const violations = [];
-  const bad = (condition, el, extra = {}) => {
-    const kind = !inDocument(el, doc) ? 'missing' : 'empty';
-    violations.push({ condition, kind, element: el, ...extra });
+  const check = (condition, rec, extra = {}) => {
+    if (!inDocument(rec.element, doc)) violations.push({ condition, kind: 'missing', element: rec.element, ...extra });
+    else if (emptiedSince(rec, doc)) violations.push({ condition, kind: 'emptied', element: rec.element, ...extra });
   };
-  const ok = (el) => inDocument(el, doc) && isNonEmpty(el);
-
-  // 1. required elements that were present are still present and not empty
-  for (const r of before.required) if (!ok(r)) bad(1, r);
-
-  // 2. wam-policy-requires: named elements still present and not empty
-  const now = allElements(doc).filter((e) => requiresIds(e).length && inDocument(e, doc));
-  for (const e of now) {
-    const named = before.requires.has(e) ? before.requires.get(e) : resolveRequires(e).map((r) => r.element);
-    const ids = requiresIds(e);
-    named.forEach((t, i) => {
-      // an ID that matched nothing before the change is not something the change removed
-      if (!t) { if (!before.requires.has(e)) violations.push({ condition: 2, kind: 'missing', element: null, id: ids[i], holder: e }); }
-      else if (!ok(t)) bad(2, t, { holder: e });
-    });
+  // 1. required elements that were present are still present and were not emptied
+  for (const r of before.required) check(1, r);
+  // 2. wam-policy-requires: elements named before are still present and were not emptied
+  for (const { holder, named } of before.requires) {
+    if (!inDocument(holder, doc)) continue;
+    for (const n of named) check(2, n, { holder });
   }
-
-  // 3. dependencies: for each trigger still present, the `requires` elements of its scope are still present
-  const matches = (el, sel) => { try { return el.matches(sel); } catch { return false; } };
-  before.dependencies.forEach((dep, index) => {
-    for (const t of allElements(doc)) {
-      if (!matches(t, dep.trigger)) continue;
-      const sc = scopeOf(t);
-      for (const { element, scope } of dep.requiresBefore) {
-        if (scope === sc && !ok(element)) bad(3, element, { trigger: t, constraint: index });
-      }
-    }
-  });
-
+  // 3. dependencies: pairs matched before; if the trigger is still present, so is the other element
+  for (const p of before.dependencyPairs) {
+    if (inDocument(p.trigger, doc)) check(3, p.other, { trigger: p.trigger, constraint: p.constraint });
+  }
   const refuse = violations.length > 0;
   return { ok: !refuse, violations, reportOnly, enforced: !reportOnly, mustRevert: refuse && !reportOnly };
+}
+
+/**
+ * Limits of Annotate that can be checked on the result: the text of the target is unchanged, and no element
+ * starts or stops matching a selector list of the constraints. Always enforced (not part of report-only).
+ * Needs `snapshotBeforeChange(document, {annotate: target})`.
+ */
+export function checkAnnotateResult(before) {
+  const violations = [];
+  const { element, text } = before.annotate;
+  if (element.textContent !== text) violations.push({ code: 'text-changed', element });
+  for (const e of allElements(before.document)) {
+    const now = before.selectors.map((sel) => matchesSafe(e, sel));
+    const was = before.selectorState.get(e) ?? before.selectors.map(() => false); // a new element matched nothing before
+    if (now.some((v, i) => v !== was[i])) violations.push({ code: 'selector-match-changed', element: e });
+  }
+  return violations;
 }
 
 /** Convenience: snapshot, run `change()`, check. */

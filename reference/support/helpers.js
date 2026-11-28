@@ -8,10 +8,10 @@ export const URL_BASE = 'https://example.com/page';
 /**
  * Build a document with page-level policy.
  * @param {string} html body markup (wrapped in html/body by the parser)
- * @param {{header?: string, files?: (string|null)[], url?: string}} [opts]
+ * @param {{header?: string, files?: (string|null)[], url?: string, head?: string}} [opts]
  */
-export function load(html, { header, files = [], url = URL_BASE } = {}) {
-  const dom = new JSDOM(`<!doctype html><html><head></head><body>${html}</body></html>`, { url });
+export function load(html, { header, files = [], url = URL_BASE, head = '' } = {}) {
+  const dom = new JSDOM(`<!doctype html><html><head>${head}</head><body>${html}</body></html>`, { url });
   const doc = dom.window.document;
   applyPolicy(doc, { header, files, url });
   return doc;

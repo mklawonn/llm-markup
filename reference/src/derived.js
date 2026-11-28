@@ -4,9 +4,10 @@ import {
 } from './dom.js';
 import {
   isWithheld, isExact, isReplaceable, isRequired, resolveRequires, scopeOf,
-  exactUnit, effectiveCitation, isWithinThirdParty,
+  exactUnit, effectiveCitation, isThirdPartyContent,
 } from './effective.js';
 import { getPagePolicy } from './combine.js';
+import { ATTRIBUTES } from './util.js';
 
 // ---- segments ------------------------------------------------------------
 /** An exact inclusion of one element. */
@@ -16,17 +17,34 @@ export const generatedSegment = (...represents) => ({ type: 'generated', represe
 
 // ---- "given to the model" ----------------------------------------------------
 
-/** All nodes in the subtrees of `elements` that are not withheld: what a user agent giving those elements to a model gives. */
+const OWN_CONTENT_ELEMENTS = new Set(['input', 'select', 'textarea', 'option', 'img', 'video', 'audio', 'canvas', 'svg', 'picture', 'object', 'embed', 'iframe']);
+
+/**
+ * Does the node have own content? Text nodes: non-empty data. Elements: an attribute other than the
+ * attributes defined by the spec (those are metadata), or a form control / media element.
+ * Pseudo-element content cannot be known from the DOM and is ignored.
+ */
+export function hasOwnContent(node) {
+  if (node.nodeType === 3) return node.data.length > 0;
+  if (!isElement(node)) return false;
+  if (OWN_CONTENT_ELEMENTS.has(node.localName)) return true;
+  return node.getAttributeNames().some((a) => !ATTRIBUTES.includes(a.toLowerCase()));
+}
+
+const ownGiven = (given) => [...given].filter(hasOwnContent);
+
+/** All nodes in the signal subtrees of `elements` that are not withheld: what a user agent giving those elements to a model gives. */
 export function givenNodesOf(elements) {
   const out = new Set();
   for (const el of elements) for (const n of subtreeNodes(el)) if (!isWithheld(n)) out.add(n);
   return out;
 }
 
-/** An element is given if every non-withheld node in its subtree is given. */
-export function isGivenElement(el, given) {
-  return subtreeNodes(el).every((n) => isWithheld(n) || given.has(n));
+/** An element is given in full if every non-withheld node in its signal subtree that has own content is given. */
+export function isGivenInFull(el, given) {
+  return subtreeNodes(el).every((n) => isWithheld(n) || !hasOwnContent(n) || given.has(n));
 }
+export const isGivenElement = isGivenInFull;
 
 // ---- used / carried ------------------------------------------------------------
 
@@ -39,7 +57,7 @@ function markUsed(used, el, { descendants }) {
 /** Elements that are used in an output (before taking obligation-carried elements into account). */
 export function usedElements(given, inclusions = []) {
   const used = new Set();
-  for (const n of given) {
+  for (const n of ownGiven(given)) {
     if (isElement(n)) used.add(n);
     for (const a of signalAncestors(n)) used.add(a);
   }
@@ -60,7 +78,7 @@ export function isCarried(T, given, segments) {
   if (coveredByInclusion(T, inclusions)) return true;
   const nodes = subtreeNodes(T).filter((n) => !isWithheld(n));
   return nodes.every((n) => isReplaceable(n))
-    && isGivenElement(T, given)
+    && isGivenInFull(T, given)
     && segments.some((s) => s.type === 'generated' && s.represents.includes(T));
 }
 
@@ -110,6 +128,16 @@ export function requiredCarried(document, given, opts = {}) {
 
   do {
     changed = false;
+    // Obligation 1, for nodes given and, in turn, for nodes of elements that must be carried:
+    // the exact unit of an exact node, or one of its signal ancestors, is an exact inclusion.
+    const nodes = new Set(ownGiven(givenSet));
+    for (const el of elements.keys()) for (const n of subtreeNodes(el)) if (hasOwnContent(n)) nodes.add(n);
+    for (const n of nodes) {
+      if (n.nodeType === 9 || n.nodeType === 11 || isWithheld(n) || !isExact(n)) continue;
+      const u = exactUnit(n);
+      if (!u) addUnmet({ obligation: 1, reason: 'no-exact-unit', element: n, via: null });
+      else need(u, 1, null);
+    }
     for (const r of els.filter(isRequired)) if (used.has(scopeOf(r))) need(r, 3, scopeOf(r));
     for (const e of els) {
       if (!used.has(e)) continue;
@@ -140,7 +168,7 @@ function thirdPartyIn(el) {
   const flagged = new Set();
   for (const n of subtreeNodes(el)) {
     if (!isElement(n) || isWithheld(n)) continue;
-    if (n.hasAttribute('wam-provenance-source') || isWithinThirdParty(n)) flagged.add(n);
+    if (isThirdPartyContent(n)) flagged.add(n);
   }
   return [...flagged].filter((n) => !signalAncestors(n).some((a) => flagged.has(a) && inSubtree(a, el)));
 }
@@ -168,24 +196,16 @@ export function checkObligations(document, given, segments, options = {}) {
   const add = (obligation, kind, element, extra = {}) => violations.push({ obligation, kind, element, ...extra });
 
   // Input rule: withheld content is never in model input nor in the output.
-  for (const n of givenSet) if (isWithheld(n)) add(null, 'withheld-given', n);
+  for (const n of givenSet) if (isWithheld(n) && hasOwnContent(n)) add(null, 'withheld-given', n);
   for (const e of inclusions) if (isWithheld(e)) add(null, 'withheld-included', e);
   for (const s of segments) if (s.type === 'generated') for (const e of s.represents) if (isWithheld(e)) add(null, 'withheld-represented', e);
 
   const req = requiredCarried(document, givenSet, { inclusions });
 
-  // 1. Exact content is included, not paraphrased.
-  const byUnit = new Map();
-  for (const n of givenSet) {
-    if (n.nodeType === 9 || n.nodeType === 11 || isWithheld(n) || !isExact(n)) continue;
-    const u = exactUnit(n);
-    if (!u) { add(1, 'no-exact-unit', n); continue; }
-    if (!byUnit.has(u)) byUnit.set(u, []);
-    byUnit.get(u).push(n);
-  }
-  for (const [u, nodes] of byUnit) {
-    if (isWithheld(u)) add(1, 'cannot-be-met', u, { reason: 'withheld', nodes });
-    else if (!coveredByInclusion(u, incSet)) add(1, 'not-included', u, { nodes });
+  // 1. Exact content that is given (or carried) is included: the unit or one of its signal ancestors.
+  for (const [el, reasons] of req.elements) {
+    // an element that is also required to be carried (3 to 5) is reported once, as not carried
+    if (reasons.some((r) => r.obligation === 1) && !reasons.some((r) => r.obligation >= 3) && !coveredByInclusion(el, incSet)) add(1, 'not-included', el);
   }
 
   // 2. Exact units are not cut.
@@ -193,17 +213,17 @@ export function checkObligations(document, given, segments, options = {}) {
     if (isWithheld(e)) continue;
     const exactNodes = subtreeNodes(e).filter((n) => !isWithheld(n) && isExact(n));
     const isUnitOfSome = exactNodes.some((n) => exactUnit(n) === e);
-    const mustCarry = isRequired(e) || req.elements.has(e);
+    const mustCarry = isRequired(e) || (req.elements.get(e) ?? []).some((r) => r.obligation >= 3);
     const nothingCut = exactNodes.every((n) => { const u = exactUnit(n); return u && inSubtree(u, e); });
     if (!(isUnitOfSome || mustCarry || nothingCut)) add(2, 'cut', e);
   }
 
   // 3, 4, 5. Required content, named companions and dependencies are carried.
   for (const [el, reasons] of req.elements) {
-    if (isCarried(el, givenSet, segments)) continue;
+    if (!reasons.some((r) => r.obligation >= 3) || isCarried(el, givenSet, segments)) continue;
     const seen = new Set();
     for (const r of reasons) {
-      if (seen.has(r.obligation)) continue;
+      if (r.obligation < 3 || seen.has(r.obligation)) continue;
       seen.add(r.obligation);
       add(r.obligation, 'not-carried', el, { via: r.via, exactOnly: req.exactOnly.has(el) });
     }
@@ -225,13 +245,13 @@ export function checkObligations(document, given, segments, options = {}) {
 
   return {
     violations,
-    // report-only mode switches off obligations 1 to 7, not the input rule
+    // report-only mode suspends obligations 1 to 5 only; the input rule still blocks
     blocking: reportOnly ? violations.filter((v) => v.obligation === null) : violations,
     presentation: {
       citations,
       thirdParty,
-      // obligation 6 is also required by "Telling the reader what is what" item 2, which report-only leaves in force
-      enforced: { citations: true, thirdParty: !reportOnly },
+      // obligations 6 and 7 always apply, report-only or not
+      enforced: { citations: true, thirdParty: true },
     },
     reportOnly,
     required: req,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import {
   parsePolicyFile, parseWamPolicyHeader, combineSources, effectiveInput, effectiveOutput,
-  effectiveMemory, isWithheld, getPagePolicy,
+  effectiveMemory, isWithheld, getPagePolicy, isReplaceable, isExact,
 } from '../src/index.js';
 import { load, $, grants } from '../support/helpers.js';
 
@@ -129,11 +129,27 @@ describe('combining sources', () => {
     assert.equal(p.dependencies.length, 1);
     assert.equal(p.categoryRules.length, 1);
   });
-  test('report-only is on if any source turns it on; every report-to is kept', () => {
+  test('report-only is on only if there is at least one source and every source turns it on; every report-to is kept', () => {
     const p = src('report-to="https://a.example/"', [{ 'report-only': true, 'report-to': 'https://b.example/' }, { 'report-only': false }]);
-    assert.equal(p.reportOnly, true);
+    assert.equal(p.reportOnly, false);
     assert.deepEqual(p.reportTo, ['https://a.example/', 'https://b.example/']);
-    assert.equal(src('input=all', [{ 'report-only': false }]).reportOnly, false);
+    assert.equal(src('report-only', [{ 'report-only': true }]).reportOnly, true);
+    assert.equal(src('report-only', [{}]).reportOnly, false);
+    assert.equal(src('report-only', [P('{')]).reportOnly, false, 'an unusable file does not turn it on');
+    assert.equal(combineSources([P({ 'report-only': true })]).reportOnly, true);
+    assert.equal(combineSources([]).reportOnly, false, 'no source: off');
+  });
+  test('as a page default a list of grants is derived-replaceable; only exact makes the default exact', () => {
+    const f = P({ defaults: { 'wam-policy-output': 'annotate add' } });
+    assert.equal(f.defaults['wam-policy-output'].replaceable, true);
+    assert.equal(P({ defaults: { 'wam-policy-output': 'exact' } }).defaults['wam-policy-output'].replaceable, false);
+    assert.equal(P({ defaults: { 'wam-policy-output': 'bogus' } }).defaults['wam-policy-output'].replaceable, false);
+    // a category rule keeps the attribute mapping
+    const c = P({ constraints: { 'category-rules': { a: { 'wam-policy-output': 'annotate' } } } });
+    assert.equal(c.constraints.categoryRules[0].rules['wam-policy-output'].replaceable, false);
+    const d = load('<p id="a">x</p>', { header: 'output=(annotate add)' });
+    assert.equal(isReplaceable($(d, 'a')), true);
+    assert.equal(isExact(load('<p id="a">x</p>', { header: 'output=exact' }).getElementById('a')), true);
   });
   test('an unusable file contributes nothing but the unusable flag', () => {
     const p = combineSources([parseWamPolicyHeader('memory=user'), P('{')]);
@@ -147,16 +163,19 @@ describe('combining sources', () => {
   });
 });
 
-describe('spec defects found while implementing', () => {
-  test('SPEC DEFECT: a policy file named by <link> can loosen output and memory, although the spec says it "can only make policy more restrictive"', () => {
+describe('revised wording of the link type', () => {
+  test('a policy file named by <link> cannot loosen a value another source gives (revised text), but can set a value no source gives', () => {
+    const head = '<link rel="wam-policy" href="/p.json">';
     const files = [JSON.stringify({ defaults: { 'wam-policy-output': 'free', 'wam-policy-memory': 'user' } })];
-    const plain = load('<link rel="wam-policy" href="/p.json"><p id="a">x</p>');
-    const linked = load('<link rel="wam-policy" href="/p.json"><p id="a">x</p>', { files });
+    const strict = load('<p id="a">x</p>', { head, header: 'output=exact, memory=none', files });
+    assert.equal(grants(effectiveOutput($(strict, 'a'))).length, 0);
+    assert.equal(effectiveMemory($(strict, 'a')), 'none');
+    const plain = load('<p id="a">x</p>', { head });
+    const linked = load('<p id="a">x</p>', { head, files });
     // Without the file: auto (no grants) and memory none.
     assert.equal(grants(effectiveOutput($(plain, 'a'))).length, 0);
     assert.equal(effectiveMemory($(plain, 'a')), 'none');
-    // The "Combining sources" algorithm tightens only the values that sources give; with one source the
-    // page default is that value, which is looser than the implicit default.
+    // Residual gap: with no other source the file's value is the page default, looser than the implicit one.
     assert.equal(grants(effectiveOutput($(linked, 'a'))).length, 5);
     assert.equal(effectiveMemory($(linked, 'a')), 'user');
   });

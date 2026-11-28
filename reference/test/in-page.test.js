@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkOperation, checkInsertedContent, snapshotBeforeChange, checkAfterChange, checkChange, isNonEmpty,
+  checkOperation, checkInsertedContent, snapshotBeforeChange, checkAfterChange, checkChange, checkAnnotateResult,
 } from '../src/index.js';
 import { load, $ } from '../support/helpers.js';
 
@@ -144,9 +144,14 @@ describe('conditions after a change', () => {
     assert.equal(r.ok, false);
     assert.deepEqual(r.violations.map((v) => [v.condition, v.kind, v.element.id]), [[1, 'missing', 'crit']]);
   });
-  test('required element emptied (whitespace only is empty)', () => {
-    const r = run(fresh(), (d) => { $(d, 'crit').textContent = '  \n '; });
-    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[1, 'empty']]);
+  test('required element emptied (had child nodes, has none)', () => {
+    const r = run(fresh(), (d) => { $(d, 'crit').replaceChildren(); });
+    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[1, 'emptied']]);
+  });
+  test('"emptied" means no child nodes: whitespace-only text is not emptied; an element empty before is not emptied', () => {
+    assert.equal(run(fresh(), (d) => { $(d, 'crit').textContent = '  '; }).ok, true);
+    const d = load('<p id="p" wam-intent-importance="critical"></p>');
+    assert.equal(run(d, () => {}).ok, true);
   });
   test('required element rewritten but non-empty: ok', () => {
     assert.equal(run(fresh(), (d) => { $(d, 'crit').textContent = 'Shorter'; }).ok, true);
@@ -174,15 +179,20 @@ describe('conditions after a change', () => {
   });
   test('named companion emptied', () => {
     const r = run(fresh(), (d) => { $(d, 'who').replaceChildren(); });
-    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[2, 'empty']]);
+    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[2, 'emptied']]);
   });
   test('holder removed with its companion: nothing to check', () => {
     assert.equal(run(fresh(), (d) => { $(d, 'q').remove(); $(d, 'who').remove(); }).ok, true);
   });
-  test('companion containing only an image is not empty', () => {
+  test('companion emptied of an image child is emptied', () => {
     const d = load('<p id="a" wam-policy-requires="b">x</p><p id="b"><img src="x.png" alt=""></p>');
     assert.equal(run(d, () => {}).ok, true);
-    assert.equal(isNonEmpty($(d, 'b')), true);
+    assert.equal(run(d, () => $(d, 'b').replaceChildren()).ok, false);
+  });
+  test('companions are those named before the change: a new holder after the change adds nothing', () => {
+    const d = fresh();
+    const r = run(d, () => { $(d, 'other').setAttribute('wam-policy-requires', 'nope'); });
+    assert.equal(r.ok, true);
   });
 
   test('dependency target removed while the trigger remains', () => {
@@ -191,7 +201,7 @@ describe('conditions after a change', () => {
   });
   test('dependency target emptied', () => {
     const r = run(fresh(), (d) => { $(d, 'dep').textContent = ''; });
-    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[3, 'empty']]);
+    assert.deepEqual(r.violations.map((v) => [v.condition, v.kind]), [[3, 'emptied']]);
   });
   test('dependency: trigger removed too means no obligation', () => {
     assert.equal(run(fresh(), (d) => { $(d, 'trig').remove(); $(d, 'dep').remove(); }).ok, true);
@@ -215,7 +225,7 @@ describe('conditions after a change', () => {
   });
 
   test('report-only: the same violations are found, but nothing must be reverted', () => {
-    const d = load(html, { files: [...files, JSON.stringify({ 'report-only': true })] });
+    const d = load(html, { header: 'report-only', files: [files[0].replace(/^\{/, '{"report-only":true,')] });
     const r = run(d, () => $(d, 'crit').remove());
     assert.equal(r.reportOnly, true);
     assert.equal(r.violations.length, 1);
@@ -239,8 +249,11 @@ describe('report-only: permission checks', () => {
     assert.equal(r.reasons.length, 1);
   });
   test('report-only from a policy file', () => {
-    const d = load('<p id="p">x</p>', { files: ['{"report-only":true}'], header: 'input=all' });
-    assert.equal(op(d, 'add', 'p').permitted, true);
+    const d = load('<p id="p">x</p>', { files: ['{"report-only":true}'] });
+    const e = load('<p id="p">x</p>', { head: '<link rel="wam-policy" href="/p.json">', files: ['{"report-only":true}'] });
+    assert.equal(op(e, 'add', 'p').permitted, true);
+    const f = load('<p id="p">x</p>', { header: 'input=all', files: ['{"report-only":true}'] });
+    assert.equal(op(f, 'add', 'p').permitted, false, 'the header source does not turn it on');
   });
   test('report-only does not apply to a permitted operation (nothing to report)', () => {
     const d = load('<p id="p" wam-policy-output="add">x</p>', { header: 'report-only' });
@@ -260,7 +273,62 @@ describe('inserted content (enforced even in report-only mode)', () => {
   });
   test('WAM attributes other than the provenance ones the user agent writes', () => {
     assert.deepEqual(checkInsertedContent(frag('<p wam-policy-output="free" wam-intent-importance="critical">a</p>')).map((v) => v.attribute), ['wam-policy-output', 'wam-intent-importance']);
-    assert.deepEqual(checkInsertedContent(frag('<p wam-provenance-operation="generate" wam-provenance-source="" wam-provenance-citation="c">a</p>')), []);
+    assert.deepEqual(checkInsertedContent(frag('<p wam-provenance-operation="generate">a</p>')), []);
+    assert.deepEqual(checkInsertedContent(frag('<p wam-provenance-source="" wam-provenance-citation="c">a</p>')).map((v) => v.attribute), ['wam-provenance-source', 'wam-provenance-citation']);
   });
   test('nested', () => assert.equal(checkInsertedContent(frag('<div><div><script></script></div></div>')).length, 1));
+});
+
+describe('annotate limits and insert limits', () => {
+  const files = [JSON.stringify({ constraints: { 'block-selectors': ['span.x', 'mark'] } })];
+  test('Annotate that wraps text without changing text or selector matches', () => {
+    const d = load('<p id="p" wam-policy-output="annotate">hello world</p>', { files });
+    const before = snapshotBeforeChange(d, { annotate: $(d, 'p') });
+    const m = d.createElement('em'); m.textContent = 'hello';
+    $(d, 'p').firstChild.splitText(5); $(d, 'p').firstChild.replaceWith(m);
+    assert.deepEqual(checkAnnotateResult(before), []);
+  });
+  test('Annotate must not change the text', () => {
+    const d = load('<p id="p" wam-policy-output="annotate">hello</p>', { files });
+    const before = snapshotBeforeChange(d, { annotate: $(d, 'p') });
+    $(d, 'p').textContent = 'bye';
+    assert.deepEqual(checkAnnotateResult(before).map((v) => v.code), ['text-changed']);
+  });
+  test('Annotate must not change which elements match a selector list of the constraints', () => {
+    const d = load('<p id="p" wam-policy-output="annotate">hello</p>', { files });
+    const before = snapshotBeforeChange(d, { annotate: $(d, 'p') });
+    $(d, 'p').className = 'x';
+    const w = d.createElement('mark'); w.textContent = 'hello'; $(d, 'p').replaceChildren(w);
+    const codes = checkAnnotateResult(before).map((v) => v.code);
+    assert.deepEqual(codes, ['selector-match-changed']);   // the new <mark> matches `mark`
+  });
+  test('Annotate that makes an element match (class change) is refused', () => {
+    const d = load('<span id="s" wam-policy-output="annotate">a</span>', { files });
+    const before = snapshotBeforeChange(d, { annotate: $(d, 's') });
+    $(d, 's').className = 'x';
+    assert.deepEqual(checkAnnotateResult(before).map((v) => v.element.id), ['s']);
+  });
+  const frag = (d, html) => { const t = d.createElement('template'); t.innerHTML = html; return t.content; };
+  test('inserted content must not reuse an ID already in the same tree', () => {
+    const d = load('<div id="t" wam-policy-output="add"><p id="a">x</p></div>');
+    assert.deepEqual(checkInsertedContent(frag(d, '<p id="b">y</p>'), { target: $(d, 't') }), []);
+    assert.deepEqual(checkInsertedContent(frag(d, '<p id="a">y</p>'), { target: $(d, 't') }).map((v) => v.code), ['duplicate-id']);
+    assert.deepEqual(checkInsertedContent(frag(d, '<p id="n">1</p><p id="n">2</p>'), { target: $(d, 't') }).map((v) => v.code), ['duplicate-id']);
+  });
+  test('an ID freed by the same change (Replace removes its holder) may be reused', () => {
+    const d = load('<div id="t" wam-policy-output="replace"><p id="a">x</p></div>');
+    assert.deepEqual(checkInsertedContent(frag(d, '<p id="a">y</p>'), { target: $(d, 't'), removes: [$(d, 'a')] }), []);
+  });
+  test('Add and Replace insert elements: a text node as a direct child is not an element', () => {
+    const d = load('<div id="t"></div>');
+    assert.deepEqual(checkInsertedContent(frag(d, 'bare text<p>ok</p>')).map((v) => v.code), ['not-an-element']);
+  });
+  test('Replace: signal descendants (shadow, template contents) of the target must remain too', () => {
+    const d = load('<div id="r" wam-policy-output="replace"><div id="h"></div></div>');
+    const sr = $(d, 'h').attachShadow({ mode: 'open' });
+    sr.innerHTML = '<p id="s" wam-policy-output="exact">kept</p>';
+    const r = op(d, 'replace', 'r', { removes: [$(d, 'h')] });
+    assert.deepEqual(r.mustRemain.map((e) => e.id), ['s']);
+    assert.equal(r.permitted, false, 'removing the host removes its shadow content from the signal subtree');
+  });
 });

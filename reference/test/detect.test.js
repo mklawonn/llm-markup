@@ -13,11 +13,17 @@ describe('WAM document detection', () => {
     assert.equal(isWamDocument(load('<p>x</p>', { header: '' })), true);
   });
   test('link whose rel includes wam-policy (token list, case-insensitive)', () => {
-    assert.equal(isWamDocument(load('<link rel="wam-policy" href="/p.json">')), true);
-    assert.equal(isWamDocument(load('<link rel="preload WAM-Policy" href="/p.json">')), true);
-    assert.equal(isWamDocument(load('<link rel="wam-policy-x" href="/p.json">')), false);
-    assert.equal(isWamDocument(load('<link rel="stylesheet" href="/p.css">')), false);
-    assert.equal(findPolicyLinks(load('<link rel="wam-policy" href="/a"><link rel="wam-policy" href="/b">')).length, 2);
+    const h = (rel) => load('', { head: `<link rel="${rel}" href="/p.json">` });
+    assert.equal(isWamDocument(h('wam-policy')), true);
+    assert.equal(isWamDocument(h('preload WAM-Policy')), true);
+    assert.equal(isWamDocument(h('wam-policy-x')), false);
+    assert.equal(isWamDocument(h('stylesheet')), false);
+    assert.equal(findPolicyLinks(load('', { head: '<link rel="wam-policy" href="/a"><link rel="wam-policy" href="/b">' })).length, 2);
+  });
+  test('a link that is not a child of head has no effect', () => {
+    assert.equal(isWamDocument(load('<link rel="wam-policy" href="/p.json">')), false);
+    assert.equal(isWamDocument(load('<div><link rel="wam-policy" href="/p.json"></div>')), false);
+    assert.equal(isWamDocument(load('', { head: '<noscript><link rel="wam-policy" href="/p.json"></noscript>' })), false);
   });
   test('each defined attribute makes it a WAM document', () => {
     for (const a of ['wam-policy-input', 'wam-policy-output', 'wam-policy-memory', 'wam-policy-requires', 'wam-intent-importance',
@@ -33,10 +39,10 @@ describe('WAM document detection', () => {
     $(d, 'h').attachShadow({ mode: 'open' }).innerHTML = '<p wam-policy-output="exact">x</p>';
     assert.equal(isWamDocument(d), true);
   });
-  test('attribute inside template contents counts (README ambiguity)', () => {
+  test('attribute inside template contents counts', () => {
     assert.equal(isWamDocument(load('<template><p wam-policy-output="exact">x</p></template>')), true);
   });
-  test('link inside a shadow tree is not a policy link (README ambiguity)', () => {
+  test('link inside a shadow tree is not a policy link', () => {
     const d = load('<div id="h"></div>');
     $(d, 'h').attachShadow({ mode: 'open' }).innerHTML = '<link rel="wam-policy" href="/p">';
     assert.equal(isWamDocument(d), false);

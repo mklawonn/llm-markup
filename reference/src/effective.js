@@ -15,12 +15,18 @@ const SOURCE = 'wam-provenance-source';
 /** The Document whose page-level policy governs `node`: the node document of its signal root. */
 export function policyDocument(node) { return nodeDocument(signalRoot(node)); }
 
-/** Is `node` within third-party content? */
+/** Is `node` within third-party content? (same document only: signal ancestors) */
 export function isWithinThirdParty(node) {
   for (const a of signalAncestors(node)) if (a.hasAttribute(SOURCE)) return true;
-  const container = containerElementOf(policyDocument(node));
-  if (container) return container.hasAttribute(SOURCE) || isWithinThirdParty(container);
   return false;
+}
+
+/** Is `node` third-party content: has the source attribute, is within third-party content, or is in a document whose container is third-party content. */
+export function isThirdPartyContent(node) {
+  if (isElement(node) && node.hasAttribute(SOURCE)) return true;
+  if (isWithinThirdParty(node)) return true;
+  const container = containerElementOf(policyDocument(node));
+  return !!container && isThirdPartyContent(container);
 }
 
 /**

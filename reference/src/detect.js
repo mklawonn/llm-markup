@@ -3,9 +3,11 @@ import { ATTRIBUTES, splitAsciiWhitespace, asciiLower } from './util.js';
 import { isElement, containerElementOf } from './dom.js';
 import { getPagePolicy } from './combine.js';
 
-/** <link> elements whose rel includes `wam-policy`. Light tree only (see README). */
+/** Policy links: <link> children of <head> whose rel includes `wam-policy`. */
 export function findPolicyLinks(document) {
-  return [...document.getElementsByTagName('link')].filter((l) =>
+  const head = document.head;
+  if (!head) return [];
+  return [...head.children].filter((l) => l.localName === 'link' &&
     splitAsciiWhitespace(l.getAttribute('rel') ?? '').map(asciiLower).includes('wam-policy'));
 }
 

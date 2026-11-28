@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isUnitRoot, exactUnit, scopeOf, usedElements, isCarried, requiredCarried, checkObligations,
   exactInclusion as inc, generatedSegment as gen, givenNodesOf, isGivenElement, signalAncestors,
-  isExact, isRequired,
+  isExact, isRequired, hasOwnContent, isGivenInFull, isThirdPartyContent, setContainerElement,
 } from '../src/index.js';
 import { load, $ } from '../support/helpers.js';
 
@@ -154,16 +154,20 @@ describe('obligation 2: exact units are not cut', () => {
   });
   test('required element inside an exact unit may be included alone', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="r" wam-intent-importance="critical">crit</p><p id="o">other</p></div><p id="f">free</p></section>');
-    // only #f is given; the critical element is carried because its scope is used
-    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'r'))]).violations, []);
+    // only #f is given; the critical element is carried because its scope is used. Obligation 1 applies to it in turn,
+    // so its exact unit (the div) must be included, not just the element (README: ob 1 versus ob 2 "required")
+    assert.deepEqual(summary(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'r'))])), [[1, 'not-included', 'u']]);
+    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'u'))]).violations, []);
   });
   test('element carried because of a requires attribute may be included alone', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="c">comp</p></div><p id="f" wam-policy-requires="c">free</p></section>');
-    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'c'))]).violations, []);
+    assert.deepEqual(summary(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'c'))])), [[1, 'not-included', 'u']]);
+    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'u'))]).violations, []);
   });
   test('a cut is not excused when nothing requires the element', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="c">comp</p></div><p id="f">free</p></section>');
     assert.deepEqual(summary(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'c'))])), [[2, 'cut', 'c']]);
+    // (carried element not in M here, so obligation 1 is not triggered: nothing requires #c)
   });
 });
 
@@ -221,7 +225,7 @@ describe('obligation 3: required content is carried (scope must be used)', () =>
   });
   test('an exact required element is not carried by a generated segment', () => {
     const d = load(html);
-    assert.deepEqual(summary(checkObligations(d, given(d, 'body', 'req'), [gen($(d, 'body'), $(d, 'req'))])).map((x) => x[0]).sort(), [1, 3]);
+    assert.deepEqual(summary(checkObligations(d, given(d, 'body', 'req'), [gen($(d, 'body'), $(d, 'req'))])).map((x) => x[0]).sort(), [3]); // obligation 1 for the same element is folded into 3
   });
   test('a replaceable required element may be carried by a generated segment that represents it', () => {
     const d = load(html);
@@ -443,7 +447,7 @@ describe('report-only mode', () => {
     assert.deepEqual(summary(r).map((x) => x[0]).sort(), [1, 3]);
     assert.deepEqual(r.blocking, []);
     assert.equal(r.reportOnly, true);
-    assert.deepEqual(r.presentation.enforced, { citations: true, thirdParty: false });
+    assert.deepEqual(r.presentation.enforced, { citations: true, thirdParty: true }, 'obligations 6 and 7 always apply');
   });
   test('report-only from a policy file, or the explicit option', () => {
     const d = load(html, { files: ['{"report-only":true}'] });
@@ -493,10 +497,10 @@ describe('shadow trees, slots and template contents in obligations', () => {
     const r = requiredCarried(d, new Set([sr.getElementById('a')]));
     assert.deepEqual(ids([...r.elements.keys()]), ['b']);
   });
-  test('template contents are inert: not enumerated for obligations, but policy resolves', () => {
+  test('template contents are signal descendants: a required element in them is enumerated', () => {
     const d = load('<section><p id="a">a</p><template id="t"><p id="tr" wam-intent-importance="critical">r</p></template></section>');
     assert.equal(isRequired($(d, 't').content.querySelector('#tr')), true);
-    assert.deepEqual(ids([...requiredCarried(d, given(d, 'a')).elements.keys()]), []);
+    assert.deepEqual(ids([...requiredCarried(d, given(d, 'a')).elements.keys()]), ['tr']);
   });
 });
 
@@ -504,5 +508,59 @@ describe('signalAncestors used by units', () => {
   test('sanity: ancestors list ends at the document element', () => {
     const d = load('<p id="p">x</p>');
     assert.equal(signalAncestors($(d, 'p')).at(-1), d.documentElement);
+  });
+});
+
+describe('revised terms: metadata, given in full, third-party content', () => {
+  test('attributes defined by the spec are metadata, not own content', () => {
+    const d = load('<p id="a" wam-policy-output="exact"></p><p wam-intent-importance="high"></p><p></p><p class="c"></p><input><img>');
+    const [a, b, c, e, i, im] = [...d.body.children];
+    assert.equal(hasOwnContent(a), true, 'id is own content');
+    assert.equal(hasOwnContent(b), false);
+    assert.equal(hasOwnContent(c), false);
+    assert.equal(hasOwnContent(e), true, 'class is an ordinary attribute');
+    assert.equal(hasOwnContent(i), true); assert.equal(hasOwnContent(im), true);
+    assert.equal(hasOwnContent(d.createTextNode('')), false);
+    assert.equal(hasOwnContent(d.createTextNode('x')), true);
+  });
+  test('given in full ignores nodes without own content (giving metadata does not give the element)', () => {
+    const d = load('<div wam-intent-importance="high"><p wam-policy-output="exact">x</p></div>');
+    const div = d.body.firstElementChild;
+    const g = new Set([div.firstChild.firstChild]);     // only the text node
+    assert.equal(isGivenInFull(div, g), true);
+    assert.equal(isGivenInFull(div, new Set()), false);
+  });
+  test('an element with no own content that is in the given set does not trigger obligation 1', () => {
+    const d = load('<div id="u" wam-policy-output="exact" wam-intent-importance="high"></div>');
+    const u = $(d, 'u'); u.removeAttribute('id'); u.id = '';
+    u.removeAttribute('id');
+    assert.equal(hasOwnContent(u), false);
+    assert.deepEqual(checkObligations(d, new Set([u]), []).violations, []);
+  });
+  test('an exact unit that must be included but is withheld cannot be met (obligation 1)', () => {
+    const d = load('<div id="u" wam-policy-output="exact" wam-policy-input="none"><p id="c" wam-policy-input="all">x</p></div>');
+    const r = requiredCarried(d, givenNodesOf([$(d, 'c')]));
+    assert.deepEqual(r.unmet.map((x) => [x.obligation, x.reason, x.element.id]), [[1, 'withheld', 'u']]);
+  });
+  test('obligation 1 also covers the exact unit of a carried element', () => {
+    const d = load('<section><p id="f">free</p><div id="u" wam-policy-output="exact"><p id="r" wam-intent-importance="critical">r</p></div></section>');
+    const r = requiredCarried(d, givenNodesOf([$(d, 'f')]));
+    assert.deepEqual([...r.elements.keys()].map((e) => e.id).sort(), ['r', 'u']);
+    assert.deepEqual(r.elements.get($(d, 'u')).map((x) => x.obligation), [1]);
+  });
+  test('obligation 7 uses third-party content: includes framed content under a third-party container; within-third-party stays same-document', () => {
+    const d = load('<iframe id="f" wam-provenance-source="https://x.example/"></iframe>');
+    const frame = $(d, 'f').contentDocument; frame.body.innerHTML = '<p id="p">x</p>';
+    const p = frame.getElementById('p');
+    const r = checkObligations(frame, new Set(), [inc(p)]);
+    assert.deepEqual(r.presentation.thirdParty.map((t) => t.element.id), ['p']);
+    assert.equal(isThirdPartyContent(p), true);
+  });
+  test('generated segments represent only elements given in full', () => {
+    const d = load('<p id="a" class="c">x</p>');
+    const g = new Set([$(d, 'a').firstChild]);          // text only: the element carries own content (class) that was not given
+    assert.equal(isCarried($(d, 'a'), g, [gen($(d, 'a'))]), false);
+    g.add($(d, 'a'));
+    assert.equal(isCarried($(d, 'a'), g, [gen($(d, 'a'))]), true);
   });
 });

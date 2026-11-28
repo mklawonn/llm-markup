@@ -64,7 +64,7 @@ test('example-header', () => {
   const h = parseWamPolicyHeader('output=(annotate add), memory=session, policy="/wam-policy.json"', 'https://example.com/a/b');
   assert.equal(h.parsed, true);
   assert.deepEqual(grants(h.defaults['wam-policy-output']), ['add', 'annotate']);
-  assert.equal(h.defaults['wam-policy-output'].replaceable, false);
+  assert.equal(h.defaults['wam-policy-output'].replaceable, true, 'page default list of grants stays replaceable in derived output');
   assert.equal(h.defaults['wam-policy-memory'], 'session');
   assert.equal('wam-policy-input' in h.defaults, false);
   assert.equal(h.policyUrl, 'https://example.com/wam-policy.json');
@@ -140,10 +140,12 @@ test('example-derived', () => {
   assert.deepEqual(r.violations, []);
   // the obligation set: q1-who (ob 4) and disclaimer (ob 3), both exact inclusions
   const req = requiredCarried(doc, g);
-  assert.deepEqual([...req.elements.keys()].map((e) => e.id).sort(), ['disclaimer', 'q1-who']);
-  assert.deepEqual([...req.exactOnly].map((e) => e.id).sort(), ['disclaimer', 'q1-who']);
-  assert.deepEqual(req.elements.get($(doc, 'disclaimer')).map((x) => x.obligation), [3]);
-  assert.deepEqual(req.elements.get($(doc, 'q1-who')).map((x) => x.obligation), [4]);
+  // q1 (given, exact: obligation 1), q1-who (obligation 4, and 1 once carried), disclaimer (obligation 3)
+  assert.deepEqual([...req.elements.keys()].map((e) => e.id).sort(), ['disclaimer', 'q1', 'q1-who']);
+  assert.deepEqual([...req.exactOnly].map((e) => e.id).sort(), ['disclaimer', 'q1', 'q1-who']);
+  assert.deepEqual(req.elements.get($(doc, 'q1')).map((x) => x.obligation), [1]);
+  assert.deepEqual(req.elements.get($(doc, 'disclaimer')).map((x) => x.obligation).sort(), [1, 3]);
+  assert.deepEqual(req.elements.get($(doc, 'q1-who')).map((x) => x.obligation).sort(), [1, 4]);
   assert.equal(req.unmet.length, 0);
   assert.equal(isWithheld($(doc, 'note')), true);
 });

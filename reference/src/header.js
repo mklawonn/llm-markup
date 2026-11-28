@@ -1,6 +1,6 @@
 // Section "The WAM-Policy header field".
 import { parseDictionary, Token } from 'structured-headers';
-import { parseInput, parseOutput, parseMemory, exactOutput } from './attributes.js';
+import { parseInput, parsePageDefaultOutput, parseMemory, exactOutput } from './attributes.js';
 
 /**
  * Parsed form of one source of page-level policy (header or policy file).
@@ -80,10 +80,10 @@ export function parseWamPolicyHeader(value, baseURL) {
       const parts = v.map(([item]) => tokenText(item));
       src.defaults['wam-policy-output'] = parts.some((p) => p === null)
         ? exactOutput()
-        : parseOutput(parts.join(' '));
+        : parsePageDefaultOutput(parts.join(' '));
     } else {
       const t = tokenText(v);
-      src.defaults['wam-policy-output'] = t === null ? exactOutput() : parseOutput(t);
+      src.defaults['wam-policy-output'] = t === null ? exactOutput() : parsePageDefaultOutput(t);
     }
   }
 

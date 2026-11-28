@@ -21,7 +21,7 @@ export function defaultPagePolicy() {
 /**
  * Combine the sources of page-level policy.
  * Defaults: tighten every given value; absent => all / auto / none.
- * Constraints: all of them apply. Report-only: any source. report-to: all.
+ * Constraints: all of them apply. Report-only: on only if every source (and at least one) turns it on. report-to: all.
  * An unusable policy file contributes nothing except the unusable flag.
  *
  * @param {import('./header.js').PolicySource[]} sources
@@ -54,9 +54,10 @@ export function combineSources(sources, opts = {}) {
     policy.blockSelectors.push(...s.constraints.blockSelectors);
     policy.categoryRules.push(...s.constraints.categoryRules);
     policy.dependencies.push(...s.constraints.dependencies);
-    if (s.reportOnly) policy.reportOnly = true;
     policy.reportTo.push(...s.reportTo);
   }
+  // On only if there is at least one source and every source turns it on (an unusable file does not).
+  policy.reportOnly = sources.length > 0 && sources.every((s) => s.usable !== false && s.reportOnly);
   return policy;
 }
 
