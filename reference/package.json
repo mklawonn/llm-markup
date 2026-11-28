@@ -1,0 +1,22 @@
+{
+  "name": "wam-reference",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Reference implementation of the Web Agent Markup draft algorithms",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  },
+  "dependencies": {
+    "structured-headers": "^2.1.1"
+  }
+}
