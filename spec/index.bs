@@ -150,7 +150,7 @@ The <dfn lt="signal descendant|signal descendants">signal descendants</dfn> of a
 
 Note: These terms follow [[#signal-ancestors]], so the content of a shadow host includes the content of its shadow tree.
 
-A node is <dfn>given to the model</dfn> for an output if any of its [=own content=], or any data computed from its own content, is in the input of a model invocation that produced [=generated content=] in that output. An element is <dfn>given in full</dfn> for an output if every node in its [=signal subtree=] that has own content and is not [=withheld=] is given to the model for that output.
+A node is <dfn>given to the model</dfn> for an output if any of its [=own content=], or any data computed from its own content, is in the input of a model invocation that produced [=generated content=] in that output. An element is <dfn>given in full</dfn> for an output if every node in its [=signal subtree=] that has own content, is not [=withheld=], and is not in the contents of a <{template}> element is given to the model for that output.
 
 An <dfn>output</dfn> is anything a [=user agent=] produces from the content of one or more documents by means of a [=model=] and presents to a [=reader=] or passes to other software. There are two kinds:
 
@@ -406,7 +406,7 @@ Note: A page default describes content the author has not marked. `output=(annot
 
 The constraints of a document are all the constraints of all its policy files. Every one applies.
 
-Report-only mode is on for a document only if the document has at least one source and every source turns it on. Reports go to every `report-to` URL that any source gives.
+Report-only mode is on for a document only if the document has at least one source and every source turns it on. A header field that cannot be parsed and a policy file that is [=unusable=] are sources that do not turn it on. Reports go to every `report-to` URL that any source gives.
 
 Note: Report-only mode loosens enforcement, so a source cannot turn it on against another source that leaves it off.
 
@@ -595,14 +595,14 @@ Content that a user agent inserts under Add or Replace:
 
 * MUST NOT contain <{script}> elements, event handler attributes, or URLs with the `javascript:` scheme;
 * MUST NOT contain any attribute defined in [[#attributes]] other than `wam-provenance-operation` as [[#provenance-page]] requires;
-* MUST NOT contain an `id` attribute whose value is the ID of an element already in the same [=tree=];
+* MUST NOT contain an `id` attribute whose value is the ID of another element that is in the same [=tree=] after the operation, whether that element was already there or is also being inserted;
 * is [=generated content=].
 
 Content that a user agent inserted into a document, and form state that it set, is not content of the source document for the purposes of this specification. A user agent MUST keep track of what it inserted and set. It MUST NOT present such content as an [=exact inclusion=], and it MAY change or remove it later without regard to page grants.
 
 A user agent MUST NOT run script supplied by a model in a [=WAM document=].
 
-An element is <dfn>emptied</dfn> by a change if it had child nodes before the change and has none after it.
+An element is <dfn>emptied</dfn> by a change if it had child nodes before the change and has none after it. In the conditions below, an element is still in the document if the same element node is in the document after the change, wherever in the document it is.
 
 After any in-page change, all of the following MUST hold:
 
@@ -695,7 +695,7 @@ A user agent MUST ensure that every [=derived output=] satisfies all of the foll
 <li><strong>Third-party content is not presented as the author's.</strong> Where an [=exact inclusion=] or a [=generated segment=] presents or represents an element that is [=third-party content=], the output identifies that content as coming from a source other than the document's author.
 </ol>
 
-An element that is carried is thereby [=used=], so obligations 1, 3, 4 and 5 apply to it in turn, until no further element needs to be included or carried.
+An element that is carried is thereby [=used=], so obligations 3, 4 and 5 apply to it in turn, until no further element needs to be carried. Carrying an element does not give it to the model, so it does not trigger obligation 1.
 
 An element that obligation 4 or 5 causes to be carried SHOULD be presented next to the element that requires it.
 
@@ -705,7 +705,7 @@ Note: A user agent decides what to give the model. It can avoid an obligation by
 
 ## When an obligation cannot be met ## {#unmet}
 
-An obligation cannot be met when an element that must be included or carried is [=withheld=], is named by an ID that matches no element, is no longer available to the user agent, or cannot be presented in the output's medium.
+An obligation cannot be met when an element that must be included or carried is [=withheld=], is named by an ID that matches no element, is no longer available to the user agent (for example because it was not kept under [[#retention]]), or cannot be presented in the output's medium.
 
 In that case the user agent MUST do one of the following:
 
@@ -777,9 +777,11 @@ When a [=derived output=] is produced as markup, the user agent MUST enclose eac
 * `wam-provenance-operation`, set to any entries the included element already had, followed by the entry `include`;
 * `wam-policy-output` and `wam-policy-memory`, set to values that represent the included element's effective policy;
 * `wam-intent-importance="critical"`, if the included element is [=required=];
-* an `id` that is unique in the output, and a `wam-policy-requires` attribute naming the `id` of the enclosing element of each companion that obligation 4 or 5 caused to be carried with it.
+* an `id` that is unique in the output, and a `wam-policy-requires` attribute naming the `id` of the enclosing element of each element that obligation 4 or 5 requires to be carried when the included element is used, whatever other reason that element is also carried for.
 
 Attributes defined in [[#attributes]] on elements inside the inclusion are kept as they were.
+
+Note: The enclosing element is part of the output and not of the source document. Enclosing an inclusion does not cut an exact unit.
 
 It MUST enclose each [=generated segment=] in an element that carries `wam-provenance-operation` with the entry `generate`. Where the segment [=represents=] elements that are all in one document, the enclosing element also carries `wam-provenance-source` set to the URL of that document.
 
@@ -822,7 +824,7 @@ A report is a JSON object sent by HTTP POST with the media type `application/jso
 <tr><td>`document`<td>The URL of the document, without its fragment.
 <tr><td>`event`<td>One of the event names above.
 <tr><td>`rule`<td>The name of the attribute or constraint involved, such as `wam-policy-output` or `dependencies`.
-<tr><td>`element`<td>The ID of the element involved, or a selector that identifies it, or null.
+<tr><td>`element`<td>The ID of the element the operation targeted or the element that triggered the obligation, or a selector that identifies it, or null.
 <tr><td>`report-only`<td>True if report-only mode was on.
 </table>
 
