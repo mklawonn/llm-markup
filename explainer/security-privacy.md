@@ -6,7 +6,7 @@ This document answers the questions in the W3C TAG [Self-Review Questionnaire: S
 
 Two things can reach a website.
 
-- *Reports.* If an author asks for reports and the reader has agreed for that site, the user agent tells the site when the author's rules blocked something. A report names the document, the rule and the element. This lets authors see whether their markup works.
+- *Reports.* If an author asks for reports and the reader has agreed for that origin, the user agent tells the site when the author's rules blocked something. A report names the document, the rule and the element. This lets authors see whether their markup works.
 - *Provenance entries in the page.* When a user agent changes a page, it records the kind of change in an attribute on the changed element. Page scripts can read it.
 
 Both reveal that the reader uses a model-based user agent.
@@ -53,7 +53,7 @@ No.
 
 **Do features in this specification allow an origin some measure of control over a user agent's native UI?**
 
-An author's rules determine what a user agent may show: exact content appears as written, required content appears, and the user agent marks which words are the author's. The author does not control how any of this looks or sounds. A document that requests reports can cause the user agent to ask the reader for consent, at most once per site.
+An author's rules determine what a user agent may show: exact content appears as written, required content appears, and the user agent marks which words are the author's. The author does not control how any of this looks or sounds. A document that requests reports can cause the user agent to ask the reader for consent, at most once per origin.
 
 **What temporary identifiers do the features in this specification create or expose to the web?**
 

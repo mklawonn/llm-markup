@@ -94,6 +94,8 @@ A reader asks for a summary. A conforming user agent:
 
 Grants can be combined, for example `wam-policy-output="annotate add"`.
 
+The table describes the attribute on an element. A page-wide default is treated differently in one respect: grants in a default apply to the page only, and unmarked content stays summarizable elsewhere unless the default is `exact`. A default describes content the author has not marked, so it should not turn the whole page into one block that can only be quoted in full.
+
 ### What must be carried
 
 - **Required content.** `wam-intent-importance="critical"` makes an element required. It is carried into every output that uses anything from the section it is in.
@@ -124,7 +126,7 @@ An author who wants content to be adaptable, for example summarized on a small s
 
 ### Generated text accompanies exact words and does not replace them
 
-A reader can ask for a contract clause in plain English. The user agent shows the generated explanation next to the exact clause. This is the general rule for exact content: if the model is given it, the output includes it.
+A reader can ask for a contract clause in plain English. The user agent shows the generated explanation next to the exact clause, and tells the reader that it kept the original because the author requires it. This is the general rule for exact content: if the model is given it, the output includes it.
 
 ### Authors choose the unit
 
@@ -153,6 +155,8 @@ An author wraps comments and other content they did not write in an element with
 ### Reports need the reader's consent
 
 An author can ask for reports when the rules block something, and can run rules in a trial mode that reports without enforcing. A report reveals that a reader uses a model-based user agent, so none is sent unless the reader has agreed for that site. The default is off, and the user agent asks.
+
+The trial mode suspends only the rules about changing and carrying content. Withholding, retention limits, the marking of exact words and citations stay in force.
 
 ## How this differs from the February 2026 draft
 
@@ -212,6 +216,7 @@ This section describes other work as of November 2026.
 - A user agent can check that exact content is unchanged, that required content is present and that companions travel together. It cannot check that generated text is fair to the source.
 - The rules are conservative. A page with many exact elements will produce outputs that quote heavily, or outputs that leave those elements out.
 - A user agent that works from screenshots has given the model everything visible, so it has to include every visible exact element or blank it first.
+- Operating a page's controls, such as clicking buttons, is outside the standard. Only filling in form controls is covered.
 
 ## Open questions
 

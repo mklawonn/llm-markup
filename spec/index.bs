@@ -18,6 +18,8 @@ spec:dom; type:dfn; for:/; text:element
 spec:html; type:dfn; for:/; text:sectioning content
 spec:html; type:element; text:link
 spec:html; type:element; text:script
+spec:html; type:element; text:head
+spec:html; type:dfn; for:/; text:origin
 </pre>
 
 <pre class='biblio'>
@@ -121,13 +123,13 @@ A <dfn>model</dfn> is a machine-learned system that produces output, such as tex
 
 A <dfn>user agent</dfn> is software that gives content from a document to a [=model=] and presents the result to a [=reader=] or passes it to other software. A browser with a built-in assistant, a browser extension, a reading or voice application, and an automation tool that drives a browser for a model are all user agents. The definition does not depend on windows or tabs.
 
-A <dfn>task</dfn> is one request from the [=reader=], together with the work the [=user agent=] does to carry it out.
+A <dfn>task</dfn> is one request from the [=reader=], any follow-up requests the reader makes in the same conversation, and the work the [=user agent=] does to carry them out. A task ends when the reader ends the conversation or the user agent closes it.
 
 A <dfn>WAM document</dfn> is a document for which any of the following is true:
 
 * its response had a [:WAM-Policy:] header field;
-* it contains a <{link}> element whose `rel` attribute includes the keyword `wam-policy`;
-* any element in it, including in its shadow trees, has an attribute defined in [[#attributes]];
+* it has a [=policy link=];
+* any element in it, including in its shadow trees and in the contents of its <{template}> elements, has an attribute defined in [[#attributes]];
 * its [=container element=] is non-null and is in a WAM document.
 
 This specification places no requirements on what a user agent does with a document that is not a WAM document.
@@ -137,17 +139,25 @@ This specification places no requirements on what a user agent does with a docum
 The <dfn>own content</dfn> of a node is:
 
 * for a text node, its data;
-* for an element, the values of its attributes, the current value, checkedness and selectedness of a form control, any media data it presents, and the content its pseudo-elements generate;
+* for an element, the values of its attributes other than the attributes defined in [[#attributes]], the current value, checkedness and selectedness of a form control, any media data it presents, and the content its pseudo-elements generate;
 * in an image of rendered content, the pixels painted for any of the above.
 
-The own content of an element does not include the own content of its child nodes. The <dfn>content</dfn> of an element is its own content together with the content of all its descendants.
+The own content of an element does not include the own content of its child nodes.
 
-A node is <dfn>given to the model</dfn> for an output if any of its [=own content=], or any data computed from its own content, is in the [=model input=] from which generated content in that output was produced. An element is given to the model if every node in its subtree that is not [=withheld=] is given to the model.
+The <dfn>metadata</dfn> of an element is the fact that it is present, its local name, its position and size, and the values of its attributes defined in [[#attributes]]. Metadata is not own content. Giving a model an element's metadata does not give the model the element.
+
+The <dfn lt="signal descendant|signal descendants">signal descendants</dfn> of a node are the nodes that have it as a [=signal ancestor=]. The <dfn>signal subtree</dfn> of a node is the node together with its signal descendants. The <dfn>content</dfn> of an element is the [=own content=] of every node in its signal subtree.
+
+Note: These terms follow [[#signal-ancestors]], so the content of a shadow host includes the content of its shadow tree.
+
+A node is <dfn>given to the model</dfn> for an output if any of its [=own content=], or any data computed from its own content, is in the input of a model invocation that produced [=generated content=] in that output. An element is <dfn>given in full</dfn> for an output if every node in its [=signal subtree=] that has own content and is not [=withheld=] is given to the model for that output.
 
 An <dfn>output</dfn> is anything a [=user agent=] produces from the content of one or more documents by means of a [=model=] and presents to a [=reader=] or passes to other software. There are two kinds:
 
-* An <dfn>in-page change</dfn> is a change to a document itself, or to how the document is rendered, that the output of a model specifies. The reader continues to be shown the author's document.
+* An <dfn>in-page change</dfn> is a change to a document itself, or to how the document is rendered, that the output of a model specifies. The reader continues to be shown the author's document. An output that is presented in place of a document, so that a reader would take it to be the document, is an in-page change however it is implemented.
 * A <dfn>derived output</dfn> is any other output. Examples are a summary or answer shown in a panel, speech, a generated document, an answer that draws on several sources, and content handed to other software.
+
+Operating a document's controls, such as activating a button, following a link or submitting a form, is not an in-page change and is outside this specification. So are changes that the document's own scripts make. Setting the state of a form control is an in-page change; see [[#in-page]].
 
 <dfn>Generated content</dfn> is content in an output that a model produced. An <dfn>exact inclusion</dfn> is content in an output that the user agent took from a source document without change.
 
@@ -155,7 +165,9 @@ An <dfn>output</dfn> is anything a [=user agent=] produces from the content of o
 
 The attributes in this section are global attributes. They may be specified on any element.
 
-Keywords and tokens in attribute values are matched [=ASCII case-insensitive|ASCII case-insensitively=]. Lists are separated by [=ASCII whitespace=].
+Keywords and tokens in attribute values, including category labels, are matched [=ASCII case-insensitive|ASCII case-insensitively=]. Leading and trailing [=ASCII whitespace=] in a value is ignored. Lists are separated by ASCII whitespace, and a token that appears more than once in a list counts once.
+
+The three [=policy attributes=] set policy for the element that carries them and for every [=signal descendant=] that does not set the same attribute itself. [[#effective]] gives the exact rules.
 
 Each attribute definition says how a user agent MUST treat a value that the definition does not allow. In each case the result is the most restrictive reading.
 
@@ -163,13 +175,13 @@ An attribute that a user agent ignores under [[#third-party]] is treated as abse
 
 ## The `wam-policy-input` attribute ## {#attr-input}
 
-The <dfn element-attr for="html-global">wam-policy-input</dfn> attribute says whether the [=content=] of the element may be [=given to the model=].
+The <dfn element-attr for="html-global">wam-policy-input</dfn> attribute says whether the element and its descendants may be [=given to the model=].
 
 <table class="data">
 <thead><tr><th>Keyword<th>Meaning
 <tbody>
-<tr><td>`all`<td>The content may be given to a model.
-<tr><td>`none`<td>The content is not given to a model.
+<tr><td>`all`<td>May be given to a model.
+<tr><td>`none`<td>Not given to a model.
 </table>
 
 Any other value, including the empty string, is treated as `none`.
@@ -242,7 +254,7 @@ The <dfn element-attr for="html-global">wam-intent-importance</dfn> attribute sa
 <table class="data">
 <thead><tr><th>Keyword<th>Meaning
 <tbody>
-<tr><td>`critical`<td>The element is <dfn>required</dfn>. It is carried into every output that uses anything from its [=scope=]. See [[#obligations]].
+<tr><td>`critical`<td>The element is <dfn>required</dfn>. It is carried into every [=derived output=] that uses anything from its [=scope=], and it cannot be removed from the page. See [[#obligations]] and [[#in-page]].
 <tr><td>`high`<td>Prefer this content when not everything can be given to the model.
 <tr><td>`normal`<td>The default.
 <tr><td>`low`<td>This content may be left out first.
@@ -271,7 +283,7 @@ When a user agent gives the element's content to a model, it SHOULD give the des
 
 The <dfn element-attr for="html-global">wam-provenance-source</dfn> attribute states that the [=content=] of the element's descendants comes from a source other than the author. Its value is a URL that identifies the source. The value may be empty when the source has no address.
 
-An element with this attribute marks its descendants as third-party content. See [[#third-party]].
+An element with this attribute marks its [=signal descendants=] as third-party content. See [[#third-party]].
 
 A user agent also writes this attribute on output. See [[#provenance]].
 
@@ -295,6 +307,8 @@ The operation names are `include`, `generate`, `annotate`, `reorder`, `add`, `fi
 
 User agents write this attribute as described in [[#provenance]]. An author MAY set it on content that was processed by a model before publication.
 
+A user agent MUST keep entries it does not recognize or cannot parse, and otherwise ignores them.
+
 # Page-level policy # {#page-policy}
 
 ## The `WAM-Policy` header field ## {#header}
@@ -305,7 +319,7 @@ The <dfn http-header>WAM-Policy</dfn> HTTP response header field sets policy for
 <thead><tr><th>Key<th>Value<th>Effect
 <tbody>
 <tr><td>`input`<td>Token<td>A value for the [=page default=] of `wam-policy-input`.
-<tr><td>`output`<td>Token, or Inner List of Tokens<td>A value for the [=page default=] of `wam-policy-output`. An Inner List is read as a list of grants.
+<tr><td>`output`<td>Token, or Inner List of Tokens<td>A value for the [=page default=] of `wam-policy-output`. The items of an Inner List are joined with single spaces and the result is read as the attribute's value would be.
 <tr><td>`memory`<td>Token<td>A value for the [=page default=] of `wam-policy-memory`.
 <tr><td>`policy`<td>String<td>The URL of a [=policy file=], resolved against the document's URL.
 <tr><td>`report-to`<td>String<td>A URL to which reports are sent. See [[#reporting]].
@@ -323,7 +337,7 @@ A user agent MUST process the field as follows:
 * If the field value cannot be parsed as a Dictionary, the field gives the values `none` for input, `exact` for output and `none` for memory, and nothing else.
 * Keys not listed in the table, and all parameters, are ignored.
 * Token values for `input`, `output` and `memory` are interpreted as the corresponding attribute value would be, including the treatment of values that are not allowed. Tokens in the header are compared case-sensitively, as [[!RFC9651]] defines them, so a Token that is not in lowercase is not allowed.
-* A value of the wrong type for `input`, `output` or `memory` is treated as a value that is not allowed. A value of the wrong type for any other key causes that key to be ignored.
+* A value of the wrong type for `input`, `output` or `memory`, including an Inner List with an item that is not a Token, is treated as a value that is not allowed. A value of the wrong type for any other key causes that key to be ignored.
 
 ## The `wam-policy` link type ## {#link}
 
@@ -333,7 +347,9 @@ A document can name a [=policy file=] in markup:
 <link rel="wam-policy" href="/wam-policy.json">
 ```
 
-A policy file named this way combines with other sources as [[#combining]] describes, which means it can only make policy more restrictive.
+A <dfn>policy link</dfn> is a <{link}> element that is a child of the document's <{head}> element and whose `rel` attribute includes the keyword `wam-policy`. A <{link}> element anywhere else has no effect under this specification.
+
+A policy file named this way combines with other sources as [[#combining]] describes. It cannot loosen a value that another source gives.
 
 ## Policy files ## {#policy-files}
 
@@ -351,19 +367,28 @@ A <dfn>policy file</dfn> is a JSON document [[!RFC8259]] whose top-level value i
 The members of `constraints` are:
 
 : `block-selectors`
-:: An array of strings. Each is a CSS selector list. The [=content=] of any element that matches is treated as `wam-policy-input="none"`.
+:: An array of strings. Each is a selector list [[!SELECTORS-4]]. Every node in the [=signal subtree=] of an element that matches is [=withheld=].
 
 : `category-rules`
 :: An object. Each member name is a category label. Each member value is an object with any of `wam-policy-input`, `wam-policy-output` and `wam-policy-memory`, in attribute syntax. These are <dfn>category rules</dfn>.
 
 : `dependencies`
-:: An array of objects, each with the string members `trigger` and `requires`, both CSS selector lists. Wherever an element matching `trigger` is used, the elements matching `requires` in the same [=scope=] accompany it. See [[#obligations]].
+:: An array of objects. Each has two members, `trigger` and `requires`, both of which are required and both of which are strings holding selector lists. Wherever an element matching `trigger` is used, the elements matching `requires` that have the same [=scope=] accompany it. See [[#obligations]].
+
+An element matches a selector list in a policy file if the DOM `matches()` method, called on that element with the selector list, would return true. This applies to elements in shadow trees as well as in the document tree.
 
 A user agent MUST ignore members it does not recognize. A string in `defaults` or in a category rule that is not an allowed attribute value is treated as the attribute would treat it.
 
-The policy file MUST be same-origin with the document, or be served with CORS headers that permit the document's origin to read it.
+A user agent MUST fetch a policy file with a CORS request [[!FETCH]] made without credentials. An author makes the file readable by serving it from the document's origin or with CORS headers that permit that origin.
 
-A policy file is <dfn>unusable</dfn> if it cannot be fetched, is not valid JSON, has a recognized member whose value is not of the type described here, or contains a selector that cannot be parsed. If any policy file that a document names is unusable, the user agent MUST treat every node of the document as [=withheld=].
+A policy file is <dfn>unusable</dfn> if any of the following is true:
+
+* it cannot be fetched, or the user agent is not permitted to read it;
+* it is not valid JSON, or its top-level value is not an object;
+* a recognized member has a value that is not of the type described here, or a `dependencies` entry lacks `trigger` or `requires`;
+* it contains a selector list that the user agent cannot parse.
+
+If any policy file that a document names is unusable, the user agent MUST treat every node of the document as [=withheld=]. Until a named policy file has been fetched and processed, the user agent MUST treat it as unusable.
 
 Note: The repository holds a JSON Schema for policy files at `schemas/json-schema/policy.json`.
 
@@ -371,11 +396,19 @@ Note: The repository holds a JSON Schema for policy files at `schemas/json-schem
 
 A document can have several sources of page-level policy: the header field, a policy file named by the header field, and policy files named by <{link}> elements.
 
+The sources of a document are its header field, if any, the policy file its header field names, if any, and the policy file each of its [=policy links=] names.
+
 The <dfn lt="page default|page defaults">page default</dfn> for each of input, output and memory is found by taking every value that any source gives for it and combining them with [=tighten=]. If no source gives a value, the page default is `all` for input, `auto` for output and `none` for memory.
+
+As a page default, an output value is mapped to an [=output policy=] in the same way as an attribute value, with one difference: a list of grants leaves [=derived-replaceable=] true. Only `exact` makes a page default exact in [=derived output=].
+
+Note: A page default describes content the author has not marked. `output=(annotate add)` in the header lets a user agent highlight and add notes anywhere in the page, and unmarked content can still be summarized elsewhere. An author who wants nothing on the page paraphrased anywhere sets `output=exact`.
 
 The constraints of a document are all the constraints of all its policy files. Every one applies.
 
-Report-only mode is on if any source turns it on. Reports go to every `report-to` URL that any source gives.
+Report-only mode is on for a document only if the document has at least one source and every source turns it on. Reports go to every `report-to` URL that any source gives.
+
+Note: Report-only mode loosens enforcement, so a source cannot turn it on against another source that leaves it off.
 
 # Effective policy # {#effective}
 
@@ -399,11 +432,15 @@ The <dfn lt="signal ancestor|signal ancestors">signal ancestors</dfn> of a node 
 
 Note: A node in a shadow tree inherits from the shadow host, and the contents of a <{template}> element inherit from that element. A node slotted into a shadow tree inherits from its parent in the light tree, because the page author wrote it.
 
+The <dfn>policy document</dfn> of a node is the [=node document=] of its [=signal root=]. Page defaults, constraints and report settings that apply to a node are those of its policy document.
+
+Note: The contents of a <{template}> element have a different node document from the template. Their policy document is the template's.
+
 The <dfn>container element</dfn> of a document is the [=navigable/container=] of the document's [=node navigable=], or null if there is none.
 
 ## Third-party content ## {#third-party}
 
-A node is <dfn>within third-party content</dfn> if any of its [=signal ancestors=] has a `wam-provenance-source` attribute, or if the [=container element=] of the [=node document=] of its [=signal root=] is non-null and either has a `wam-provenance-source` attribute or is within third-party content.
+A node is <dfn>within third-party content</dfn> if any of its [=signal ancestors=] has a `wam-provenance-source` attribute.
 
 Note: An element that carries `wam-provenance-source` is not itself within third-party content unless one of its ancestors carries the attribute. The author wrote that element's attributes.
 
@@ -411,6 +448,10 @@ Markup inside third-party content cannot loosen the author's rules and cannot cr
 
 * honor `wam-policy-input`, `wam-policy-output` and `wam-policy-memory` only to the extent that they [=tighten=] what the element inherits, as [[#effective-algorithm]] describes;
 * ignore every other attribute defined in [[#attributes]].
+
+A node is <dfn>third-party content</dfn> if it has a `wam-provenance-source` attribute, is [=within third-party content=], or is in a document whose [=container element=] is third-party content.
+
+Note: A framed document is a document in its own right. Its own attributes and obligations apply to its own content. The embedding document's policy on the frame element acts as a ceiling, as [[#effective-algorithm]] describes, and marking the frame element with `wam-provenance-source` makes the framed content third-party content for obligation 7 in [[#obligations]].
 
 ## The algorithm ## {#effective-algorithm}
 
@@ -420,7 +461,7 @@ A <dfn>policy attribute</dfn> is one of `wam-policy-input`, `wam-policy-output` 
 To determine the <dfn>inherited policy</dfn> of a node |node| for a [=policy attribute=] |A|:
 
 1. Let |parent| be the [=signal parent=] of |node|.
-2. If |parent| is null, let |inherited| be the [=page default=] for |A| of |node|'s [=node document=]. Otherwise let |inherited| be the [=inherited policy=] of |parent| for |A|.
+2. If |parent| is null, let |inherited| be the [=page default=] for |A| of |node|'s [=policy document=]. Otherwise let |inherited| be the [=inherited policy=] of |parent| for |A|.
 3. If |node| is not an element, or does not have attribute |A|, return |inherited|.
 4. Let |own| be the value that |node|'s attribute |A| represents.
 5. If |node| is [=within third-party content=], return the result of [=tighten|tightening=] |inherited| and |own|.
@@ -432,11 +473,11 @@ To determine the <dfn>inherited policy</dfn> of a node |node| for a [=policy att
 To determine the <dfn>effective policy</dfn> of a node |node| for a [=policy attribute=] |A|:
 
 1. Let |value| be the [=inherited policy=] of |node| for |A|.
-2. If |A| is `wam-policy-input`, and |node| or any of its [=signal ancestors=] matches a selector in any `block-selectors` constraint of |node|'s [=node document=], set |value| to `none`.
-3. For each of the [=categories=] of |node| that has a [=category rule=] in |node|'s [=node document=], if the rule gives a value for |A|, set |value| to the result of [=tighten|tightening=] |value| and the rule's value.
-4. Let |container| be the [=container element=] of the [=node document=] of |node|'s [=signal root=].
+2. If |A| is `wam-policy-input`, and |node| or any of its [=signal ancestors=] matches a selector list in any `block-selectors` constraint of |node|'s [=policy document=], set |value| to `none`.
+3. For each of the [=categories=] of |node| that has a [=category rule=] in |node|'s [=policy document=], if the rule gives a value for |A|, set |value| to the result of [=tighten|tightening=] |value| and the rule's value.
+4. Let |container| be the [=container element=] of |node|'s [=policy document=].
 5. If |container| is non-null and is in a [=WAM document=], set |value| to the result of [=tighten|tightening=] |value| and the [=effective policy=] of |container| for |A|.
-6. If any policy file that |node|'s [=node document=] names is [=unusable=], and |A| is `wam-policy-input`, set |value| to `none`.
+6. If any policy file that |node|'s [=policy document=] names is [=unusable=], and |A| is `wam-policy-input`, set |value| to `none`.
 7. Return |value|.
 
 </div>
@@ -518,7 +559,7 @@ A user agent MUST NOT include in [=model input=] the [=own content=] of a [=with
 
 In an image of rendered content, the user agent MUST replace the pixels painted for withheld content with pixels that do not depend on that content.
 
-For a withheld element, a user agent MAY tell the model that an element is present, its local name, its position and size, and that its content is withheld by the author.
+A user agent MAY give a model the [=metadata=] of any element, including a withheld one, and MAY tell the model that an element's content is withheld by the author. For a withheld element it MUST NOT give anything else that derives from the element.
 
 The own content of a withheld node MUST NOT appear in a [=derived output=].
 
@@ -526,43 +567,48 @@ When a user agent cannot give a model all the content relevant to a task, it SHO
 
 # Changes to the author's page # {#in-page}
 
-A user agent makes [=in-page changes=] to a [=WAM document=] only as the operations defined here. Before each operation it MUST check that the operation is permitted, and it MUST NOT carry out an operation that is not.
+A user agent MUST NOT make any [=in-page change=] to a [=WAM document=] other than the five operations defined here. Immediately before each operation it MUST check the condition in the "Permitted when" column, and it MUST NOT carry out an operation whose condition is not met. Each operation MUST stay within the limits in the last column.
 
 <table class="data">
 <thead><tr><th>Operation<th>Permitted when<th>What it may do
 <tbody>
 <tr><td>Annotate an element |E|
 <td>`annotate` is in the [=page grants of a node|page grants=] of |E| and of every element whose attributes or text are touched
-<td>Wrap runs of text within |E| in new <{mark}> or <{span}> elements, and set the `class` and `style` attributes of |E|, its descendants and the new wrappers. The concatenated text of |E| MUST be the same afterwards. The content MUST remain rendered, visible and legible.
+<td>Wrap runs of text within |E| in new <{mark}> or <{span}> elements, and set the `class` and `style` attributes of |E|, its descendants and the new wrappers. The concatenated text of |E| MUST be the same afterwards. The content MUST remain rendered, visible and legible. The operation MUST NOT change which elements match any selector list in the constraints of the [=policy document=].
 <tr><td>Reorder the children of |E|
 <td>`reorder` is in the page grants of |E|
 <td>Change the order of |E|'s child nodes. No child is added, removed or changed.
 <tr><td>Add to |E|
 <td>`add` is in the page grants of |E|
-<td>Insert new nodes as children of |E| at any position. No existing node is removed or changed.
+<td>Insert new elements as children of |E| at any position. No existing node is removed or changed.
 <tr><td>Fill a form control |C|
 <td>`fill` is in the page grants of |C|
 <td>Set the value, checkedness or selectedness of |C|.
 <tr><td>Replace the children of |E|
 <td>`replace` is in the page grants of |E|
-<td>Remove or replace child nodes of |E|. Every descendant element of |E| whose own page grants do not include `replace` MUST remain, unchanged and in the same relative order.
+<td>Remove child nodes of |E| and insert new elements as children of |E|. Every [=signal descendant=] element of |E| whose own page grants do not include `replace` MUST remain a signal descendant of |E|, unchanged, and in the same order relative to the other such elements.
 </table>
 
-No operation changes an attribute of an existing element other than `class` and `style` under Annotate, form state under Fill, and the provenance attributes the user agent writes.
+No operation changes an attribute of an existing element other than `class` and `style` under Annotate, form state under Fill, and the `wam-provenance-operation` attribute as [[#provenance-page]] requires.
 
 Content that a user agent inserts under Add or Replace:
 
 * MUST NOT contain <{script}> elements, event handler attributes, or URLs with the `javascript:` scheme;
-* MUST NOT contain any attribute defined in [[#attributes]] other than the provenance attributes the user agent writes;
-* is [=generated content=], and is marked as [[#provenance]] requires.
+* MUST NOT contain any attribute defined in [[#attributes]] other than `wam-provenance-operation` as [[#provenance-page]] requires;
+* MUST NOT contain an `id` attribute whose value is the ID of an element already in the same [=tree=];
+* is [=generated content=].
+
+Content that a user agent inserted into a document, and form state that it set, is not content of the source document for the purposes of this specification. A user agent MUST keep track of what it inserted and set. It MUST NOT present such content as an [=exact inclusion=], and it MAY change or remove it later without regard to page grants.
 
 A user agent MUST NOT run script supplied by a model in a [=WAM document=].
 
+An element is <dfn>emptied</dfn> by a change if it had child nodes before the change and has none after it.
+
 After any in-page change, all of the following MUST hold:
 
-* Every [=required=] element that was in the document before the change is still in it and is not empty.
-* For every element with a `wam-policy-requires` attribute that is still in the document, each element the attribute names is still in the document and is not empty.
-* For every element that matches the `trigger` of a `dependencies` constraint and is still in the document, every element that matched the constraint's `requires` in the same [=scope=] before the change is still in the document and is not empty.
+* Every [=required=] element that was in the document before the change is still in it and was not [=emptied=].
+* For every element with a `wam-policy-requires` attribute that is still in the document, each element the attribute named before the change is still in the document and was not emptied.
+* For every pair of elements that, before the change, matched the `trigger` and the `requires` of one `dependencies` constraint and had the same [=scope=]: if the trigger element is still in the document, the other element is still in the document and was not emptied.
 
 <div class="example" id="example-in-page">
 ```html
@@ -588,12 +634,16 @@ After any in-page change, all of the following MUST hold:
 
 For the purposes of this specification a [=derived output=] is a sequence of segments. Each segment is one of:
 
-* an [=exact inclusion=] of one element of a source document, which presents the whole [=content=] of that element, in document order, without change; or
-* a <dfn>generated segment</dfn>, which is [=generated content=]. A generated segment may <dfn lt="represent|represents">represent</dfn> one or more source elements, meaning that it stands for them in summarized or rewritten form.
+* an [=exact inclusion=] of one element of a source document, which presents that element's text and media as the source document presents them to a reader, in the same order and without change; or
+* a <dfn>generated segment</dfn>, which is [=generated content=] and is not empty. A generated segment may <dfn lt="represent|represents">represent</dfn> one or more source elements, meaning that it stands for them in summarized or rewritten form.
 
-In an exact inclusion, the text and media are those of the source. A user agent MAY adapt inline markup and presentation to the medium of the output. A user agent MUST leave out the content of [=withheld=] descendants and MAY leave out [=replaceable=] descendants; where it does either, it MUST indicate that something was left out.
+The user agent decides the order of segments, subject to [[#obligations]].
+
+In an exact inclusion, a user agent MAY adapt markup and presentation to the medium of the output. It MUST leave out [=withheld=] nodes. It MAY leave out [=replaceable=] nodes. It MUST NOT leave out [=exact=] nodes. Where it leaves anything out, it MUST indicate that something was left out.
 
 A user agent MUST obtain the content of every exact inclusion from the source document, or from content it kept under [[#retention]]. It MUST NOT take that content from the output of a model.
+
+A user agent records which source elements each generated segment represents. Where that information comes from the output of a model, the user agent MUST treat a segment as representing an element only if the element was [=given in full=] for the output.
 
 Note: In practice the model's output refers to a source element, and the user agent inserts the element's content at that point. [[#tool-mapping]] gives an example.
 
@@ -602,56 +652,60 @@ Note: In practice the model's output refers to a source element, and the user ag
 A <dfn>unit root</dfn> is an element for which any of the following is true:
 
 * it has a `wam-policy-output` attribute;
-* it has a `wam-intent-category` attribute containing a label for which a [=category rule=] in its [=node document=] gives a value for `wam-policy-output`;
+* it has a `wam-intent-category` attribute containing a label for which a [=category rule=] in its [=policy document=] gives a value for `wam-policy-output`;
 * it is the document element.
 
 The <dfn>exact unit</dfn> of an [=exact=] node is the nearest of the node, if it is an element, and its [=signal ancestors=] that is a [=unit root=].
 
 Note: The element an author marks is quoted whole or not at all. An author who wants individual clauses of a contract to be quotable marks each clause.
 
+Note: A `wam-policy-output` attribute inside third-party content also makes its element a unit root, even though it can only tighten policy. The effect is limited to how that third-party content itself may be quoted.
+
 ## Obligations ## {#obligations}
 
-The <dfn>scope</dfn> of an element is its nearest [=signal ancestor=] that is [=sectioning content=], or the document element of the [=node document=] of its [=signal root=] if there is none.
+The <dfn>scope</dfn> of an element is its nearest [=signal ancestor=] that is [=sectioning content=], or the document element of its [=policy document=] if there is none.
 
-An element is <dfn>used</dfn> in an output if any node in its subtree is [=given to the model=] for that output, or the element, one of its ancestors or one of its descendants is an [=exact inclusion=] in that output.
+An element is <dfn>used</dfn> in an output if any node in its [=signal subtree=] is [=given to the model=] for that output, or the element, one of its [=signal ancestors=] or one of its [=signal descendants=] is an [=exact inclusion=] in that output.
 
 An element |T| that is not [=withheld=] is <dfn>carried</dfn> in an output if either of the following is true:
 
-* |T| or one of its ancestors is an [=exact inclusion=] in the output.
-* Every node in |T|'s subtree that is not [=withheld=] is [=replaceable=], |T| was [=given to the model=] for the output, and a [=generated segment=] in the output [=represents=] |T|.
+* |T| or one of its [=signal ancestors=] is an [=exact inclusion=] in the output.
+* Every node in |T|'s [=signal subtree=] that is not [=withheld=] is [=replaceable=], |T| was [=given in full=] for the output, and a [=generated segment=] in the output [=represents=] |T|.
 
 A withheld element is never carried.
 
 A user agent MUST ensure that every [=derived output=] satisfies all of the following.
 
 <ol>
-<li><strong>Exact content is included, not paraphrased.</strong> If an [=exact=] node is [=given to the model=] for the output, the node's [=exact unit=] is an [=exact inclusion=] in the output.
+<li><strong>Exact content that is given is included.</strong> If an [=exact=] node is [=given to the model=] for the output, the node's [=exact unit=], or one of that unit's [=signal ancestors=], is an [=exact inclusion=] in the output. Generated content may accompany the inclusion. It does not take its place.
 
 <li><strong>Exact units are not cut.</strong> An element may be an [=exact inclusion=] only if at least one of the following is true:
     * it is the [=exact unit=] of some node;
     * it is [=required=], or obligation 3, 4 or 5 requires it to be [=carried=];
-    * for every [=exact=] node in its subtree, the node's [=exact unit=] is also in its subtree.
+    * for every [=exact=] node in its [=signal subtree=], the node's [=exact unit=] is also in its signal subtree.
 
 <li><strong>Required content is carried.</strong> If an element is [=required=] and its [=scope=] is [=used=] in the output, the required element is [=carried=].
 
 <li><strong>Named companions are carried.</strong> If an element with a `wam-policy-requires` attribute is [=used=] in the output, each element the attribute names is [=carried=].
 
-<li><strong>Dependencies are carried.</strong> If an element that matches the `trigger` of a `dependencies` constraint is [=used=] in the output, every element that matches the constraint's `requires` and has the same [=scope=] as the trigger element is [=carried=].
+<li><strong>Dependencies are carried.</strong> If an element that matches the `trigger` of a `dependencies` constraint is [=used=] in the output, every element that matches the constraint's `requires` and whose [=scope=] is the same element as the trigger element's scope is [=carried=].
 
 <li><strong>Citations travel.</strong> For every [=exact inclusion=] whose element has a non-null [=effective citation=], the output presents the citation with the inclusion.
 
-<li><strong>Third-party content is not presented as the author's.</strong> Where an [=exact inclusion=] or a [=generated segment=] presents or represents an element that has a `wam-provenance-source` attribute or is [=within third-party content=], the output identifies that content as coming from a source other than the document's author.
+<li><strong>Third-party content is not presented as the author's.</strong> Where an [=exact inclusion=] or a [=generated segment=] presents or represents an element that is [=third-party content=], the output identifies that content as coming from a source other than the document's author.
 </ol>
 
-Obligations 3, 4 and 5 apply again to every element that is carried because of them, until no further element needs to be carried.
+An element that is carried is thereby [=used=], so obligations 1, 3, 4 and 5 apply to it in turn, until no further element needs to be included or carried.
 
-A [=required=] element that is [=replaceable=] may be carried by a generated segment that represents it. A required element that is [=exact=] is carried only by exact inclusion.
+An element that obligation 4 or 5 causes to be carried SHOULD be presented next to the element that requires it.
+
+Note: An element whose nodes are all replaceable can be carried by a generated segment that represents it. An element with any exact node is carried only by exact inclusion.
 
 Note: A user agent decides what to give the model. It can avoid an obligation by not giving the model the content that triggers it. What it cannot do is give the model exact content and present a paraphrase without the original.
 
 ## When an obligation cannot be met ## {#unmet}
 
-An obligation cannot be met when an element that must be carried is [=withheld=], is named by an ID that matches no element, or cannot be presented in the output's medium.
+An obligation cannot be met when an element that must be included or carried is [=withheld=], is named by an ID that matches no element, is no longer available to the user agent, or cannot be presented in the output's medium.
 
 In that case the user agent MUST do one of the following:
 
@@ -660,7 +714,7 @@ In that case the user agent MUST do one of the following:
 
 In both cases the user agent MUST tell the reader that content was left out or that the request was declined because of the author's rules, and SHOULD offer the reader the original document.
 
-The same applies when a reader asks for something that the rules do not permit, such as a summary without a required disclaimer.
+When a reader asks for something that the rules do not permit, such as a summary without a required disclaimer or a paraphrase in place of an exact clause, the user agent MUST either decline or produce an output that meets the rules. In both cases it MUST tell the reader which part of the request it did not follow, and why.
 
 <div class="example" id="example-derived">
 The document is the one in the first example of [[#intro]]. A reader asks for a summary.
@@ -671,7 +725,7 @@ The document is the one in the first example of [[#intro]]. A reader asks for a 
 * `#disclaimer` is required and its scope is the <{article}>. The article is used, so the disclaimer is carried. It is exact, so it is an exact inclusion.
 * `#report` is replaceable. A generated segment summarizes it.
 
-An output that paraphrased the quotation, or left out the attribution or the disclaimer, would not conform.
+An output that left out the quotation after giving it to the model, or left out the attribution or the disclaimer, would not conform.
 </div>
 
 <div class="example" id="example-unmet">
@@ -716,24 +770,26 @@ Note: The required distinction is between the author's exact words and everythin
 
 ## On derived output ## {#provenance-derived}
 
-When a [=derived output=] is produced as markup, the user agent MUST mark each [=exact inclusion=] with:
+When a [=derived output=] is produced as markup, the user agent MUST enclose each [=exact inclusion=] in an element that carries:
 
-* `wam-provenance-source`, set to the URL of the source document, with a fragment that identifies the element if it has an ID;
-* `wam-provenance-citation`, set to the element's [=effective citation=], if any;
-* `wam-provenance-operation`, with the entry `include` appended;
-* `wam-policy-output` and `wam-policy-memory`, set to values that represent the element's effective policy.
+* `wam-provenance-source`, set to the URL of the source document, with a fragment that identifies the included element if it has an ID;
+* `wam-provenance-citation`, set to the included element's [=effective citation=], if any;
+* `wam-provenance-operation`, set to any entries the included element already had, followed by the entry `include`;
+* `wam-policy-output` and `wam-policy-memory`, set to values that represent the included element's effective policy;
+* `wam-intent-importance="critical"`, if the included element is [=required=];
+* an `id` that is unique in the output, and a `wam-policy-requires` attribute naming the `id` of the enclosing element of each companion that obligation 4 or 5 caused to be carried with it.
 
-It MUST mark each [=generated segment=] with `wam-provenance-operation`, with the entry `generate` appended, and, where the segment [=represents=] source elements, with `wam-provenance-source` set to the URL of their document.
+Attributes defined in [[#attributes]] on elements inside the inclusion are kept as they were.
 
-Where an included element named companions with `wam-policy-requires` and those companions are included, the user agent SHOULD preserve the relationship in the output.
+It MUST enclose each [=generated segment=] in an element that carries `wam-provenance-operation` with the entry `generate`. Where the segment [=represents=] elements that are all in one document, the enclosing element also carries `wam-provenance-source` set to the URL of that document.
 
-Note: An output marked this way is itself a WAM document. Software that receives it treats the exact inclusions as exact, third-party content with a known source.
+Note: An output marked this way is itself a WAM document. For software that receives it, each exact inclusion is exact, keeps its companions, and has a known source, and everything inside the enclosing element is third-party content.
 
 When a derived output is produced in a format that is not markup, the user agent SHOULD carry the same information by whatever means the format provides.
 
 ## On the author's page ## {#provenance-page}
 
-When a user agent makes an [=in-page change=], it MUST append an entry to the `wam-provenance-operation` attribute of the element the operation was applied to. The entry's [=operation name=] is the name of the grant that permitted the operation. Content inserted under Add or Replace is also marked with the entry `generate`.
+When a user agent makes an [=in-page change=], it MUST append an entry to the `wam-provenance-operation` attribute of the element the operation was applied to. The entry's [=operation name=] is the name of the grant that the operation needs. Each element inserted as a child of that element under Add or Replace carries `wam-provenance-operation` with the entry `generate`.
 
 A user agent MUST preserve entries that were already present.
 
@@ -743,28 +799,46 @@ An author can ask to be told when the rules block something, by giving a `report
 
 ## Reader consent ## {#reporting-consent}
 
-A report tells a site that one of its readers uses a model-based user agent. A user agent MUST NOT send any report for a site unless the reader has chosen to allow reports for that site.
+A report tells a site that one of its readers uses a model-based user agent. A user agent MUST NOT send any report about a document unless the reader has chosen to allow reports for the [=origin=] of that document.
 
 * The choice is off until the reader makes it.
-* A user agent SHOULD ask the reader whether to allow reports when a document they are using requests them, and SHOULD NOT ask again for the same site after the reader has answered.
-* A user agent MAY offer a setting that answers for all sites.
+* A user agent SHOULD ask the reader whether to allow reports when a document they are using requests them, and SHOULD NOT ask again for the same origin after the reader has answered.
+* A user agent MAY offer a setting that answers for all origins.
 * The reader's choice has no effect on any other requirement of this specification.
 
 ## Reports ## {#reports}
 
-When reports are allowed, a user agent SHOULD send a report to each `report-to` URL when:
+When reports are allowed, a user agent SHOULD send a report to each `report-to` URL for each of these events:
 
-* it refuses an [=in-page change=] that a model's output asked for;
-* it leaves content out of a [=derived output=], or declines to produce one, under [[#unmet]];
-* a policy file is [=unusable=].
+* `operation-refused`: it refused an [=in-page change=] that a model's output asked for, or in report-only mode carried out one it would have refused.
+* `obligation-unmet`: it left content out of a [=derived output=] or declined to produce one under [[#unmet]], or in report-only mode produced a derived output that does not satisfy obligations 1 to 5 in [[#obligations]].
+* `policy-unusable`: a policy file is [=unusable=].
 
-A report is a JSON object sent by HTTP POST. It contains the URL of the document, the kind of event, the attribute or constraint involved, an identification of the element such as its ID or a selector, and whether report-only mode was on. It MUST NOT contain content of the document, model input, model output, the reader's request, or anything that identifies the reader. The request MUST be sent without credentials.
+A report is a JSON object sent by HTTP POST with the media type `application/json`. It has these members:
+
+<table class="data">
+<thead><tr><th>Member<th>Value
+<tbody>
+<tr><td>`document`<td>The URL of the document, without its fragment.
+<tr><td>`event`<td>One of the event names above.
+<tr><td>`rule`<td>The name of the attribute or constraint involved, such as `wam-policy-output` or `dependencies`.
+<tr><td>`element`<td>The ID of the element involved, or a selector that identifies it, or null.
+<tr><td>`report-only`<td>True if report-only mode was on.
+</table>
+
+A report MUST NOT contain content of the document, model input, model output, the reader's request, or anything that identifies the reader. The request MUST be sent without credentials.
 
 ## Report-only mode ## {#report-only}
 
-When report-only mode is on for a document, two sets of requirements are not enforced for that document: the permission checks on operations in [[#in-page]], together with the conditions that must hold after a change, and the obligations in [[#obligations]]. The user agent carries out what it would otherwise have refused, and reports as if it had refused.
+When report-only mode is on for a document, exactly these requirements are not enforced for that document:
 
-Every other requirement still applies in report-only mode, including [[#input]], the restrictions on inserted content and model-supplied script in [[#in-page]], [[#retention]], [[#demarcation]] and [[#provenance]].
+* the "Permitted when" conditions on operations in [[#in-page]];
+* the conditions that must hold after an in-page change in [[#in-page]];
+* obligations 1 to 5 in [[#obligations]].
+
+The user agent carries out what it would otherwise have refused, and reports as if it had refused.
+
+Every other requirement still applies in report-only mode. That includes [[#input]], the restriction to the five operations and the limits on what each may do, the restrictions on inserted content and model-supplied script, [[#retention]], [[#demarcation]] and [[#provenance]].
 
 Report-only mode applies whether or not the reader allows reports. It is the author's choice.
 
@@ -868,6 +942,10 @@ Issue: "Visible and legible" for annotation is not defined precisely. A checkabl
 Issue: The scope of a required element is the nearest sectioning element. Authors may need a way to name a different scope.
 
 Issue: Session, for `wam-policy-memory="session"`, is left to the user agent to define.
+
+Issue: A user agent that cannot read closed shadow trees, such as a browser extension, cannot evaluate policy for content inside them.
+
+Issue: Replacing the pixels of withheld content is not well defined where content overlaps or is partly transparent.
 
 Issue: Interactive enhancement of a page by model-written script was a use case in an earlier draft. It is excluded here because code cannot be checked for fidelity. It may return with a sandboxing model.
 
