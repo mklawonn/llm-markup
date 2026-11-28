@@ -6,7 +6,7 @@ Status: LS
 Repository: mklawonn/llm-markup
 URL: https://github.com/mklawonn/llm-markup
 Editor: mklawonn, https://github.com/mklawonn
-Abstract: Web Agent Markup defines five HTML attributes and one HTTP response header field. With them a page author states how the author would like assistant software to treat parts of a page: whether an assistant may read them, rewrite them in place, or operate their controls, and whether they hold sensitive user data or content the author does not vouch for. This document also defines what software that connects a model to a page has to do with those signals.
+Abstract: Web Agent Markup is a transformation contract embedded in HTML. An author uses it to say what a language model may be given from a document, what may be changed when the document's content is presented to a reader through a model, and what must be carried through unchanged or must always be included. A conforming user agent applies the contract mechanically, so that the author and the reader can rely on it wherever the content is presented.
 Markup Shorthands: markdown yes
 Boilerplate: omit conformance
 Complain About: accidental-2119 no
@@ -14,16 +14,14 @@ Complain About: accidental-2119 no
 
 <pre class='link-defaults'>
 spec:dom; type:dfn; for:/; text:shadow root
+spec:dom; type:dfn; for:/; text:element
+spec:html; type:dfn; for:/; text:sectioning content
+spec:html; type:element; text:link
+spec:html; type:element; text:script
 </pre>
 
 <pre class='biblio'>
 {
-  "AIPREF-ATTACH": {
-    "title": "Associating AI Usage Preferences with Content in HTTP",
-    "href": "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/",
-    "publisher": "IETF",
-    "status": "Internet-Draft"
-  },
   "AIPREF-VOCAB": {
     "title": "A Vocabulary For Expressing AI Usage Preferences",
     "href": "https://datatracker.ietf.org/doc/draft-ietf-aipref-vocab/",
@@ -35,11 +33,6 @@ spec:dom; type:dfn; for:/; text:shadow root
     "href": "https://github.com/webmachinelearning/webmcp",
     "publisher": "W3C Web Machine Learning Community Group",
     "status": "Draft Community Group Report"
-  },
-  "CONTENT-TRUST-MARKERS": {
-    "title": "Content Trust Markers",
-    "href": "https://github.com/explainers-by-googlers/content-trust-markers",
-    "status": "Explainer"
   },
   "AI-CONTENT-DISCLOSURE": {
     "title": "AI Content Disclosure",
@@ -54,234 +47,347 @@ spec:dom; type:dfn; for:/; text:shadow root
 
 *This section is non-normative.*
 
-Browsers, browser extensions and automation tools now connect language models to web pages. The model reads the page, and in some products it also changes what the user sees or operates the page's controls. A page author has no standard way to say anything to that software about the page.
+More and more reading happens through a language model. A reader asks for a summary, an answer, a simpler version or a spoken version, and a model produces it from the author's page. The author has no way to say which parts must stay exactly as written, which parts must always be included, and which parts the model must not use. The reader has no way to tell which words are the author's.
 
-This specification gives authors five [=signals=]. Three are [=preferences=], which say what the author would like:
+Web Agent Markup lets the author state this in the page. It has three groups of attributes:
 
-* <{html-global/wam-read}>: whether an assistant may read a part of the page.
-* <{html-global/wam-rewrite}>: whether an assistant may rewrite a part of the page in place.
-* <{html-global/wam-act}>: whether an assistant may operate a control, and whether the user should confirm first.
-
-Two are [=markers=], which describe the content:
-
-* <{html-global/wam-sensitive}>: the content is personal or secret data about the user.
-* <{html-global/wam-untrusted}>: the author does not vouch for the content.
+* `wam-policy-*` attributes say what a model may be given, what may be changed, what may be kept, and what must travel together.
+* `wam-intent-*` attributes say what the content is and how much it matters.
+* `wam-provenance-*` attributes say where content came from and what was done to it.
 
 <div class="example" id="example-intro">
 ```html
-<main>
-  <article wam-rewrite="no">
-    <h1>Court ruling, full text</h1>
-    <p>...</p>
-  </article>
+<article>
+  <h1>Council audit: what we know</h1>
+  <p id="report">Our reporting on the audit so far.</p>
 
-  <h2>Reader comments</h2>
-  <div wam-untrusted>
-    <p>...</p>
-  </div>
+  <blockquote id="q1" wam-policy-output="exact" wam-policy-requires="q1-who">
+    The funds were misappropriated.
+  </blockquote>
+  <p id="q1-who" wam-policy-output="exact">
+    So claimed the opposition leader, who provided no evidence.
+  </p>
 
-  <p>Account number: <span wam-sensitive>4417 1234 5678 9113</span></p>
+  <p id="disclaimer" wam-intent-importance="critical" wam-policy-output="exact"
+     wam-intent-category="disclaimer">
+    No finding of wrongdoing has been made.
+  </p>
 
-  <button wam-act="confirm">Delete account</button>
-</main>
+  <aside id="note" wam-policy-input="none">Editor's note, not for publication.</aside>
+</article>
 ```
 
-The author asks that the ruling not be rewritten in place, states that the comments are not the author's own words, marks the account number as sensitive, and asks that the user confirm before an assistant presses the delete button.
+A reader asks for a summary. The model is not given the editor's note. If the summary uses the quotation, the quotation appears exactly as written and the sentence that attributes it appears with it. The disclaimer appears, word for word, in any summary of the article. The reporting paragraph can be summarized freely. In the summary, the reader can tell the author's exact words from the generated ones.
 </div>
 
-The signals are cooperative. They work the way `robots.txt` and the HTML `translate` attribute work: software that conforms to this specification honors them, and nothing stops other software from ignoring them. They are not access control. The user can already see everything the page renders, and so can the user's software.
+The rules attach to the content and follow it. They apply to the author's page when it is changed in place, and to anything else produced from it: a summary in a panel, a spoken answer, a generated document, an answer that draws on several sources, or content passed to other software.
 
-Three principles shape the requirements in [[#host-requirements]]:
+This specification relies on cooperation. A user agent that conforms applies the rules, and nothing stops other software from ignoring them. It also takes the author at their word. It gives no protection against an author who marks content misleadingly.
 
-1. The [=assistant host=] applies the signals in its own code. The model is not asked to comply and is not trusted to.
-2. A signal can make a host more careful. A signal can never make a host less careful than it would be without the signal.
-3. The assistant works for the user. A host honors every signal by default, and the user can decide otherwise.
+Three principles shape the requirements:
+
+1. The [=user agent=] applies the rules in its own code. The model is not asked to comply and is not trusted to.
+2. The model never writes protected content itself. The user agent takes exact content from the source and places it in the output.
+3. The author's rules are not subject to override by the reader. Where a request cannot be met within the rules, the user agent says so and points to the original.
 
 # Conformance # {#conformance}
 
 The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT" and "MAY" in this document are to be interpreted as described in BCP 14 [[!RFC2119]] [[!RFC8174]] when, and only when, they appear in all capitals.
 
-This specification defines two conformance classes:
+This specification defines three conformance classes:
 
 : Documents
-:: A document conforms if it uses the attributes in [[#signals]] with the values defined there. [[#authors]] gives further guidance for authors.
+:: A document conforms if it uses the attributes in [[#attributes]] with the values defined there.
 
-: Assistant hosts
-:: An [=assistant host=] conforms if it meets every requirement in [[#signals]], [[#effective-values]] and [[#host-requirements]].
+: Policy files
+:: A policy file conforms if it meets the requirements in [[#policy-files]].
+
+: User agents
+:: A [=user agent=] conforms if it meets every requirement placed on user agents in this specification.
 
 Models are not a conformance class. No requirement in this specification can be met by instructing a model.
+
+A user agent has no conforming mode in which a reader's instruction or setting causes a requirement of this specification to be disregarded.
 
 Sections marked non-normative, examples and notes are not normative.
 
 # Terminology # {#terminology}
 
-This specification uses [=DocumentFragment/host=], [=node document=] and [=tree/parent=] as defined in [[!DOM]], and [=node navigable=] and [=navigable/container=] as defined in [[!HTML]].
+This specification uses [=DocumentFragment/host=], [=node document=] and [=tree/parent=] as defined in [[!DOM]], and [=node navigable=], [=navigable/container=] and [=sectioning content=] as defined in [[!HTML]].
 
-A <dfn>signal</dfn> is a [=preference=] or a [=marker=].
-
-A <dfn>preference</dfn> is one of `wam-read`, `wam-rewrite` and `wam-act`. A preference says what the author would like. Its value is a keyword, set by the attribute of the same name or by the [:WAM-Signals:] header field.
-
-A <dfn>marker</dfn> is one of `wam-sensitive` and `wam-untrusted`. A marker describes content. It is either present or absent.
+The author is the party responsible for a document. The <dfn>reader</dfn> is the person to whom content is presented.
 
 A <dfn>model</dfn> is a machine-learned system that produces output, such as text or a description of an operation to carry out, from input it is given.
 
-An <dfn>assistant</dfn> is a feature that, for a [=user=], gives content from a document to a [=model=], or changes or operates a document as the output of a model specifies.
+A <dfn>user agent</dfn> is software that gives content from a document to a [=model=] and presents the result to a [=reader=] or passes it to other software. A browser with a built-in assistant, a browser extension, a reading or voice application, and an automation tool that drives a browser for a model are all user agents. The definition does not depend on windows or tabs.
 
-An <dfn lt="assistant host|host">assistant host</dfn> (or host) is the software that implements an [=assistant=] and stands between the document and the model. A browser with a built-in assistant, a browser extension that sends page content to a model, and an automation tool that drives a browser for a model are all assistant hosts.
+A <dfn>task</dfn> is one request from the [=reader=], together with the work the [=user agent=] does to carry it out.
 
-The <dfn>user</dfn> is the person the [=assistant=] works for. Where an assistant host runs with no person present, the party that configures and deploys the host takes the role of the user.
+A <dfn>WAM document</dfn> is a document for which any of the following is true:
 
-The author is the party responsible for the document.
+* its response had a [:WAM-Policy:] header field;
+* it contains a <{link}> element whose `rel` attribute includes the keyword `wam-policy`;
+* any element in it, including in its shadow trees, has an attribute defined in [[#attributes]];
+* its [=container element=] is non-null and is in a WAM document.
 
-<dfn>Model input</dfn> is any data derived from a document that an [=assistant host=] gives to a [=model=]. It covers every form the data can take, including markup, extracted text, an accessibility tree, a structured snapshot, and an image of rendered content such as a screenshot.
+This specification places no requirements on what a user agent does with a document that is not a WAM document.
+
+<dfn>Model input</dfn> is any data derived from a document that a [=user agent=] gives to a [=model=]. It covers every form the data can take, including markup, extracted text, an accessibility tree, a structured snapshot, and an image of rendered content such as a screenshot.
 
 The <dfn>own content</dfn> of a node is:
 
-* for a text node, comment or other character data node, its data;
-* for an element, all of the following:
-    * the values of its attributes;
-    * if it is a form control, its current value, checkedness and selectedness;
-    * any media data it presents, such as an image, video frames, audio or a canvas bitmap;
-    * the content its pseudo-elements generate;
+* for a text node, its data;
+* for an element, the values of its attributes, the current value, checkedness and selectedness of a form control, any media data it presents, and the content its pseudo-elements generate;
 * in an image of rendered content, the pixels painted for any of the above.
 
-The own content of an element does not include the own content of its child nodes. Each node is evaluated separately.
+The own content of an element does not include the own content of its child nodes. The <dfn>content</dfn> of an element is its own content together with the content of all its descendants.
 
-Data that a host computes from the own content of one or more nodes, such as an accessible name, is treated as part of the own content of every node it was computed from. It is withheld if the content of any of those nodes is withheld, and it is untrusted if any of those nodes is untrusted.
+A node is <dfn>given to the model</dfn> for an output if any of its [=own content=], or any data computed from its own content, is in the [=model input=] from which generated content in that output was produced. An element is given to the model if every node in its subtree that is not [=withheld=] is given to the model.
 
-An <dfn>assistant action</dfn> is an operation on an element, specified by the output of a [=model=], in which the host does any of the following:
+An <dfn>output</dfn> is anything a [=user agent=] produces from the content of one or more documents by means of a [=model=] and presents to a [=reader=] or passes to other software. There are two kinds:
 
-* activates the element;
-* changes the value, checkedness or selectedness of a form control;
-* submits a form, including through a tool that the page declared in markup for that form (for example with [[WEBMCP]]), in which case the action is on the <{form}> element;
-* simulates pointer or keyboard input directed at the element.
+* An <dfn>in-page change</dfn> is a change to a document itself, or to how the document is rendered, that the output of a model specifies. The reader continues to be shown the author's document.
+* A <dfn>derived output</dfn> is any other output. Examples are a summary or answer shown in a panel, speech, a generated document, an answer that draws on several sources, and content handed to other software.
 
-The following are not assistant actions:
+<dfn>Generated content</dfn> is content in an output that a model produced. An <dfn>exact inclusion</dfn> is content in an output that the user agent took from a source document without change.
 
-* Scrolling an element into view, and moving focus to it.
-* Invoking a tool that a page registered through script. The page's own code decides what such a tool does.
+# Attributes # {#attributes}
 
-An <dfn>in-page rewrite</dfn> is a change to a document or to how it is rendered, specified by the output of a [=model=], that does any of the following:
+The attributes in this section are global attributes. They may be specified on any element.
 
-* alters the [=own content=] of a node as presented to the user, including by hiding it;
-* inserts a node, removes a node, or changes the order of an element's children.
+Keywords and tokens in attribute values are matched [=ASCII case-insensitive|ASCII case-insensitively=]. Lists are separated by [=ASCII whitespace=].
 
-The following are not in-page rewrites:
+Each attribute definition says how a user agent MUST treat a value that the definition does not allow. In each case the result is the most restrictive reading.
 
-* An [=assistant action=]. Changing the value of a form control is governed by `wam-act` and not by `wam-rewrite`.
-* Decoration that the host draws and that leaves the content present, in place and legible, such as a highlight, an outline or an underline.
-* Anything the host shows outside the document's rendering area, such as a summary in a side panel.
+An attribute that a user agent ignores under [[#third-party]] is treated as absent throughout this specification.
 
-A <dfn>request</dfn> is one instruction that the [=user=] gives the [=assistant=], together with the work the assistant does to carry it out.
+## The `wam-policy-input` attribute ## {#attr-input}
 
-# Signals # {#signals}
-
-The attributes in this section are global attributes. They may be specified on any element in any namespace.
-
-## The `wam-read` attribute ## {#attr-read}
-
-The <dfn element-attr for="html-global">wam-read</dfn> attribute is an enumerated attribute that states whether the author objects to an [=assistant=] reading the element and its descendants.
+The <dfn element-attr for="html-global">wam-policy-input</dfn> attribute says whether the [=content=] of the element may be [=given to the model=].
 
 <table class="data">
 <thead><tr><th>Keyword<th>Meaning
 <tbody>
-<tr><td>`auto`<td>The author states no preference. The host decides as it would without this specification.
-<tr><td>`no`<td>The author prefers that the content not be given to a model.
+<tr><td>`all`<td>The content may be given to a model.
+<tr><td>`none`<td>The content is not given to a model.
 </table>
 
-## The `wam-rewrite` attribute ## {#attr-rewrite}
+Any other value, including the empty string, is treated as `none`.
 
-The <dfn element-attr for="html-global">wam-rewrite</dfn> attribute is an enumerated attribute that states whether the author objects to [=in-page rewrites=] of the element and its descendants.
+## The `wam-policy-output` attribute ## {#attr-output}
+
+The <dfn element-attr for="html-global">wam-policy-output</dfn> attribute says what may be done to the [=content=] of the element when it is presented through a model.
+
+The value is one of the keywords `auto`, `exact` and `free`, or a list of one or more <dfn>grants</dfn>:
+
+<table class="data">
+<thead><tr><th>Grant<th>What it permits as an [=in-page change=]
+<tbody>
+<tr><td>`annotate`<td>Wrapping runs of text in <{mark}> or <{span}> elements, and changing `class` and `style` attributes. The text is unchanged and stays visible and legible.
+<tr><td>`reorder`<td>Changing the order of the element's children. The children themselves are unchanged.
+<tr><td>`add`<td>Inserting [=generated content=] as new children of the element. Existing content is unchanged.
+<tr><td>`fill`<td>Setting the value, checkedness and selectedness of form controls.
+<tr><td>`replace`<td>Replacing or removing the element's children. This covers rewriting, summarizing and leaving content out.
+</table>
 
 <table class="data">
 <thead><tr><th>Keyword<th>Meaning
 <tbody>
-<tr><td>`auto`<td>The author states no preference.
-<tr><td>`no`<td>The author prefers that the content be shown to the user as the author provided it.
+<tr><td>`auto`<td>No grants in the author's page. In [=derived output=] the content is [=replaceable=].
+<tr><td>`exact`<td>No grants. The content is [=exact=] everywhere.
+<tr><td>`free`<td>All five grants.
 </table>
 
-Note: `wam-rewrite` concerns only what is rendered in the page. It does not ask an assistant to refrain from summarizing or quoting the content elsewhere. An author who prefers that an assistant not process the content at all uses <{html-global/wam-read}>.
+A value is treated as `exact` if it is the empty string, contains a token that is not defined here, or combines `auto`, `exact` or `free` with any other token.
 
-## The `wam-act` attribute ## {#attr-act}
+An <dfn>output policy</dfn> is a pair: a set of [=grants=] called its <dfn>page grants</dfn>, and a boolean called <dfn>derived-replaceable</dfn>. An attribute value maps to an output policy as follows:
 
-The <dfn element-attr for="html-global">wam-act</dfn> attribute is an enumerated attribute that states whether the author objects to [=assistant actions=] on the element and its descendants.
+<table class="data">
+<thead><tr><th>Value<th>[=Page grants=]<th>[=Derived-replaceable=]
+<tbody>
+<tr><td>`auto`<td>empty<td>true
+<tr><td>`exact`<td>empty<td>false
+<tr><td>`free`<td>all five grants<td>true
+<tr><td>a list of grants<td>the listed grants<td>true if the list includes `replace`, otherwise false
+</table>
+
+Note: `auto` is the split default: locked in the author's page, where the reader assumes they are reading the author's words, and replaceable in derived output, where the reader knows the words are generated. Any other marking that lacks `replace` makes the content exact everywhere. A contract marked `annotate` can be highlighted in the page, and its text is exact in a summary too.
+
+## The `wam-policy-memory` attribute ## {#attr-memory}
+
+The <dfn element-attr for="html-global">wam-policy-memory</dfn> attribute says how long a user agent may keep the [=content=] of the element for use as [=model input=].
 
 <table class="data">
 <thead><tr><th>Keyword<th>Meaning
 <tbody>
-<tr><td>`auto`<td>The author states no preference.
-<tr><td>`confirm`<td>The author asks that the user confirm each assistant action before the host carries it out.
-<tr><td>`no`<td>The author prefers that an assistant not operate the element.
+<tr><td>`none`<td>The content may be used for the current [=task=] only.
+<tr><td>`session`<td>The content may be kept until the session in which it was collected ends.
+<tr><td>`user`<td>The content may be kept across sessions, in storage associated with the reader.
 </table>
 
-## Keyword parsing ## {#keyword-parsing}
+Any other value, including the empty string, is treated as `none`.
 
-A host MUST interpret <{html-global/wam-read}>, <{html-global/wam-rewrite}> and <{html-global/wam-act}> as follows:
+No value of this attribute permits use of content to train a model. This specification does not address training; see [[AIPREF-VOCAB]].
 
-* Keywords are matched [=ASCII case-insensitive|ASCII case-insensitively=].
-* If the attribute is absent, the element has no value of its own for that preference and inherits one as described in [[#effective-values]].
-* If the attribute is present and its value is not one of the attribute's keywords, including when the value is the empty string, the element's own value is `no`.
+## The `wam-policy-requires` attribute ## {#attr-requires}
 
-Note: An unrecognized value is treated as `no` so that a misspelling, or a keyword added by a later version of this specification, results in more care and not less.
+The <dfn element-attr for="html-global">wam-policy-requires</dfn> attribute names elements that must accompany this element wherever it is used. Its value is a list of IDs. Each ID refers to the first element in the same [=tree=] with that ID. IDs are compared exactly, as element IDs are.
 
-## The `wam-sensitive` attribute ## {#attr-sensitive}
+Note: A quotation uses this attribute to name the sentence that attributes it. See [[#obligations]].
 
-The <dfn element-attr for="html-global">wam-sensitive</dfn> attribute is a boolean attribute. When present, it states that the element and its descendants hold personal or secret data about the user, such as account numbers, one-time codes, health records or private messages.
+## The `wam-intent-importance` attribute ## {#attr-importance}
 
-A host MUST ignore the attribute's value. A descendant cannot remove the marker.
+The <dfn element-attr for="html-global">wam-intent-importance</dfn> attribute says how much the element matters.
 
-## The `wam-untrusted` attribute ## {#attr-untrusted}
+<table class="data">
+<thead><tr><th>Keyword<th>Meaning
+<tbody>
+<tr><td>`critical`<td>The element is <dfn>required</dfn>. It is carried into every output that uses anything from its [=scope=]. See [[#obligations]].
+<tr><td>`high`<td>Prefer this content when not everything can be given to the model.
+<tr><td>`normal`<td>The default.
+<tr><td>`low`<td>This content may be left out first.
+<tr><td>`background`<td>This content is supporting material. It is left out before `low` content.
+</table>
 
-The <dfn element-attr for="html-global">wam-untrusted</dfn> attribute is a boolean attribute. When present, it states that the author does not vouch for the element's content or for its descendants. Examples are comments, reviews, messages from other people, and embedded third-party content.
+Any other value, including the empty string, is treated as `critical`.
 
-A host MUST ignore the attribute's value. A descendant cannot remove the marker.
+This attribute applies to the element that carries it. It is not inherited.
 
-Note: Authors place the attribute on an element that wraps the content. The marker covers that element as well as its descendants, so that it also works on an element with no children, such as an <{img}> that shows an uploaded picture. The wrapping element's own `wam-*` attributes are still processed in full, as [[#marker-values]] explains.
+## The `wam-intent-category` attribute ## {#attr-category}
 
-There is no way to mark content as trusted. The absence of the attribute says nothing about the content.
+The <dfn element-attr for="html-global">wam-intent-category</dfn> attribute states what kind of content the element holds. Its value is a list of labels. [[#standard-categories]] defines a standard set. Authors may use other labels.
 
-## The `WAM-Signals` header field ## {#header}
+The <dfn>categories</dfn> of a node are the labels on the node, if it is an element, together with the labels on each of its [=signal ancestors=].
 
-The <dfn http-header>WAM-Signals</dfn> HTTP response header field sets signals for the whole document created from the response. It is a Structured Field Dictionary [[!RFC9651]].
+Categories are used in two ways. [=Category rules=] in a [=policy file=] apply policy to content by category. And a user agent SHOULD tell the model the categories of content it gives the model, identified as the author's description of that content.
+
+## The `wam-intent-description` attribute ## {#attr-description}
+
+The <dfn element-attr for="html-global">wam-intent-description</dfn> attribute holds a short description, written by the author, of what the element is or what a model needs to know to present it correctly.
+
+When a user agent gives the element's content to a model, it SHOULD give the description with it, identified as the author's description. A user agent MUST NOT present the description to the reader as if it were content of the document.
+
+## The `wam-provenance-source` attribute ## {#attr-source}
+
+The <dfn element-attr for="html-global">wam-provenance-source</dfn> attribute states that the [=content=] of the element's descendants comes from a source other than the author. Its value is a URL that identifies the source. The value may be empty when the source has no address.
+
+An element with this attribute marks its descendants as third-party content. See [[#third-party]].
+
+A user agent also writes this attribute on output. See [[#provenance]].
+
+## The `wam-provenance-citation` attribute ## {#attr-citation}
+
+The <dfn element-attr for="html-global">wam-provenance-citation</dfn> attribute gives a human-readable attribution for the element's content, such as "Jane Doe, 2024" or "Reader comment".
+
+The <dfn>effective citation</dfn> of a node is the value of this attribute on the nearest of the node and its [=signal ancestors=] that has it, or null if none has it.
+
+## The `wam-provenance-operation` attribute ## {#attr-operation}
+
+The <dfn element-attr for="html-global">wam-provenance-operation</dfn> attribute records what user agents have done to the element's content. Its value is a list of entries. Each entry is an <dfn>operation name</dfn>, optionally followed by a colon and an explanation made of lowercase ASCII letters, digits and hyphens.
+
+The operation names are `include`, `generate`, `annotate`, `reorder`, `add`, `fill` and `replace`.
+
+<div class="example" id="example-operation">
+```html
+<p wam-provenance-operation="replace:simplified-language annotate:highlighted-dates">...</p>
+```
+</div>
+
+User agents write this attribute as described in [[#provenance]]. An author MAY set it on content that was processed by a model before publication.
+
+# Page-level policy # {#page-policy}
+
+## The `WAM-Policy` header field ## {#header}
+
+The <dfn http-header>WAM-Policy</dfn> HTTP response header field sets policy for the document created from the response. It is a Structured Field Dictionary [[!RFC9651]].
 
 <table class="data">
 <thead><tr><th>Key<th>Value<th>Effect
 <tbody>
-<tr><td>`read`<td>Token `auto` or `no`<td>Sets the document's [=initial value=] for `wam-read`.
-<tr><td>`rewrite`<td>Token `auto` or `no`<td>Sets the document's [=initial value=] for `wam-rewrite`.
-<tr><td>`act`<td>Token `auto`, `confirm` or `no`<td>Sets the document's [=initial value=] for `wam-act`.
-<tr><td>`sensitive`<td>Boolean true<td>Makes the document a [=sensitive document=].
-<tr><td>`untrusted`<td>Boolean true<td>Makes the document an [=untrusted document=].
+<tr><td>`input`<td>Token<td>A value for the [=page default=] of `wam-policy-input`.
+<tr><td>`output`<td>Token, or Inner List of Tokens<td>A value for the [=page default=] of `wam-policy-output`. An Inner List is read as a list of grants.
+<tr><td>`memory`<td>Token<td>A value for the [=page default=] of `wam-policy-memory`.
+<tr><td>`policy`<td>String<td>The URL of a [=policy file=], resolved against the document's URL.
+<tr><td>`report-to`<td>String<td>A URL to which reports are sent. See [[#reporting]].
+<tr><td>`report-only`<td>Boolean<td>Turns on report-only mode. See [[#reporting]].
 </table>
 
 <div class="example" id="example-header">
 ```http
-WAM-Signals: rewrite=no, act=confirm, untrusted
+WAM-Policy: output=(annotate add), memory=session, policy="/wam-policy.json"
 ```
 </div>
 
-A host MUST process the field as follows:
+A user agent MUST process the field as follows:
 
-* If the field value cannot be parsed as a Dictionary, the host ignores the field.
-* The host ignores keys not listed in the table, and ignores parameters.
-* If the value of `read`, `rewrite` or `act` is not one of the listed Tokens, the value for that key is `no`. Tokens are compared case-sensitively, as [[!RFC9651]] defines them, so `read=Auto` gives `no`.
-* If the value of `sensitive` or `untrusted` is anything other than Boolean true, the host ignores that key.
+* If the field value cannot be parsed as a Dictionary, the field gives the values `none` for input, `exact` for output and `none` for memory, and nothing else.
+* Keys not listed in the table, and all parameters, are ignored.
+* Token values for `input`, `output` and `memory` are interpreted as the corresponding attribute value would be, including the treatment of values that are not allowed. Tokens in the header are compared case-sensitively, as [[!RFC9651]] defines them, so a Token that is not in lowercase is not allowed.
+* A value of the wrong type for `input`, `output` or `memory` is treated as a value that is not allowed. A value of the wrong type for any other key causes that key to be ignored.
 
-Note: Signals for a whole document can also be given in markup by placing the attributes on the root element. The header field serves authors who set signals at the server or CDN. It also lets a server mark a whole document as untrusted without changing the document.
+## The `wam-policy` link type ## {#link}
 
-Note: A host that attaches to a document after it has loaded, such as a browser extension or an automation tool, needs to obtain the field's value from the browser's record of the response.
+A document can name a [=policy file=] in markup:
 
-# Effective values # {#effective-values}
+```html
+<link rel="wam-policy" href="/wam-policy.json">
+```
 
-## Order of restrictiveness ## {#restrictiveness}
+A policy file named this way combines with other sources as [[#combining]] describes, which means it can only make policy more restrictive.
 
-For `wam-read` and `wam-rewrite`, `no` is more restrictive than `auto`.
+## Policy files ## {#policy-files}
 
-For `wam-act`, `no` is more restrictive than `confirm`, and `confirm` is more restrictive than `auto`.
+A <dfn>policy file</dfn> is a JSON document [[!RFC8259]] whose top-level value is an object with the following members, all optional:
 
-The <dfn>more restrictive</dfn> of two keywords is the one that is more restrictive in this order, or either one if they are the same. The <dfn>most restrictive</dfn> of several keywords is the one that none of the others is more restrictive than.
+<table class="data">
+<thead><tr><th>Member<th>Value
+<tbody>
+<tr><td>`defaults`<td>An object with any of the members `wam-policy-input`, `wam-policy-output` and `wam-policy-memory`. Each value is a string in the syntax of the attribute of that name. Each gives a value for a [=page default=].
+<tr><td>`constraints`<td>An object with any of the members `block-selectors`, `category-rules` and `dependencies`, described below.
+<tr><td>`report-to`<td>A string. A URL to which reports are sent.
+<tr><td>`report-only`<td>A boolean.
+</table>
 
-## Signal parent ## {#signal-parent-section}
+The members of `constraints` are:
+
+: `block-selectors`
+:: An array of strings. Each is a CSS selector list. The [=content=] of any element that matches is treated as `wam-policy-input="none"`.
+
+: `category-rules`
+:: An object. Each member name is a category label. Each member value is an object with any of `wam-policy-input`, `wam-policy-output` and `wam-policy-memory`, in attribute syntax. These are <dfn>category rules</dfn>.
+
+: `dependencies`
+:: An array of objects, each with the string members `trigger` and `requires`, both CSS selector lists. Wherever an element matching `trigger` is used, the elements matching `requires` in the same [=scope=] accompany it. See [[#obligations]].
+
+A user agent MUST ignore members it does not recognize. A string in `defaults` or in a category rule that is not an allowed attribute value is treated as the attribute would treat it.
+
+The policy file MUST be same-origin with the document, or be served with CORS headers that permit the document's origin to read it.
+
+A policy file is <dfn>unusable</dfn> if it cannot be fetched, is not valid JSON, has a recognized member whose value is not of the type described here, or contains a selector that cannot be parsed. If any policy file that a document names is unusable, the user agent MUST treat every node of the document as [=withheld=].
+
+Note: The repository holds a JSON Schema for policy files at `schemas/json-schema/policy.json`.
+
+## Combining sources ## {#combining}
+
+A document can have several sources of page-level policy: the header field, a policy file named by the header field, and policy files named by <{link}> elements.
+
+The <dfn lt="page default|page defaults">page default</dfn> for each of input, output and memory is found by taking every value that any source gives for it and combining them with [=tighten=]. If no source gives a value, the page default is `all` for input, `auto` for output and `none` for memory.
+
+The constraints of a document are all the constraints of all its policy files. Every one applies.
+
+Report-only mode is on if any source turns it on. Reports go to every `report-to` URL that any source gives.
+
+# Effective policy # {#effective}
+
+## Tightening ## {#tightening}
+
+To <dfn>tighten</dfn> two values is to take the more restrictive combination:
+
+* For input: `none` if either is `none`, otherwise `all`.
+* For memory: the earlier of the two in the order `none`, `session`, `user`.
+* For two [=output policies=]: the intersection of their [=page grants=], and [=derived-replaceable=] true only if it is true in both.
+
+## Signal ancestors ## {#signal-ancestors}
 
 The <dfn>signal parent</dfn> of a node is:
 
@@ -289,338 +395,484 @@ The <dfn>signal parent</dfn> of a node is:
 2. otherwise the [=DocumentFragment/host=] of the node's parent, if that parent is a {{DocumentFragment}} whose host is non-null;
 3. otherwise null.
 
-The <dfn>signal root</dfn> of a node is the node itself if its [=signal parent=] is null, and otherwise the signal root of its signal parent.
+The <dfn lt="signal ancestor|signal ancestors">signal ancestors</dfn> of a node are its signal parent, that node's signal parent, and so on. The <dfn>signal root</dfn> of a node is the node itself if its signal parent is null, and otherwise the signal root of its signal parent.
 
-Note: A node in a shadow tree inherits from the shadow host, and the contents of a <{template}> element inherit from that element, because in both cases the {{DocumentFragment}}'s host is that element. A node slotted into a shadow tree inherits from its parent in the light tree and not from the slot, because the page author wrote it.
+Note: A node in a shadow tree inherits from the shadow host, and the contents of a <{template}> element inherit from that element. A node slotted into a shadow tree inherits from its parent in the light tree, because the page author wrote it.
 
-## Documents ## {#document-values}
+The <dfn>container element</dfn> of a document is the [=navigable/container=] of the document's [=node navigable=], or null if there is none.
 
-The <dfn>container element</dfn> of a document is the [=navigable/container=] of the document's [=node navigable=], or null if the document has no node navigable or the navigable has no container.
+## Third-party content ## {#third-party}
 
-Note: For a document shown in an <{iframe}>, the container element is the <{iframe}> element in the embedding document.
+A node is <dfn>within third-party content</dfn> if any of its [=signal ancestors=] has a `wam-provenance-source` attribute, or if the [=container element=] of the [=node document=] of its [=signal root=] is non-null and either has a `wam-provenance-source` attribute or is within third-party content.
 
-The <dfn>initial value</dfn> of a document for a [=preference=] is the value the document's [:WAM-Signals:] header field gives for that preference, or `auto` if the field is absent or does not give one.
+Note: An element that carries `wam-provenance-source` is not itself within third-party content unless one of its ancestors carries the attribute. The author wrote that element's attributes.
 
-A document is a <dfn>sensitive document</dfn> if its [:WAM-Signals:] header field makes it one, or if its [=container element=] is non-null and is a [=sensitive node=].
+Markup inside third-party content cannot loosen the author's rules and cannot create obligations. For an element that is within third-party content, a user agent MUST:
 
-A document is an <dfn>untrusted document</dfn> if its [:WAM-Signals:] header field makes it one, or if its [=container element=] is non-null and is an [=untrusted node=].
+* honor `wam-policy-input`, `wam-policy-output` and `wam-policy-memory` only to the extent that they [=tighten=] what the element inherits, as [[#effective-algorithm]] describes;
+* ignore every other attribute defined in [[#attributes]].
 
-## Markers ## {#marker-values}
+## The algorithm ## {#effective-algorithm}
 
-A node is a <dfn>sensitive node</dfn> if any of the following is true:
-
-* it is an element with the <{html-global/wam-sensitive}> attribute;
-* its [=signal parent=] is a sensitive node;
-* its signal parent is null and its [=node document=] is a [=sensitive document=].
-
-A node is an <dfn>untrusted node</dfn> if any of the following is true:
-
-* it is an element with the <{html-global/wam-untrusted}> attribute;
-* its [=signal parent=] is an untrusted node;
-* its signal parent is null and its [=node document=] is an [=untrusted document=].
-
-A node is <dfn>within untrusted content</dfn> if its [=signal parent=] is an [=untrusted node=], or if its signal parent is null and its [=node document=] is an [=untrusted document=].
-
-<dfn>Sensitive content</dfn> is the [=own content=] of [=sensitive nodes=]. <dfn>Untrusted content</dfn> is the [=own content=] of [=untrusted nodes=].
-
-Note: The element that carries `wam-untrusted` is an untrusted node, so its own content is untrusted content. It is not [=within untrusted content=] unless one of its ancestors is untrusted. That second term is used only in [[#preference-values]], where it decides whether an element's preference attributes can relax an inherited value. The author wrote the carrying element's attributes, so its preference attributes take full effect.
-
-## Preferences ## {#preference-values}
+A <dfn>policy attribute</dfn> is one of `wam-policy-input`, `wam-policy-output` and `wam-policy-memory`.
 
 <div algorithm>
-To determine the <dfn>in-document preference</dfn> of a node |node| for a preference |P|:
+To determine the <dfn>inherited policy</dfn> of a node |node| for a [=policy attribute=] |A|:
 
 1. Let |parent| be the [=signal parent=] of |node|.
-2. If |parent| is non-null, let |inherited| be the [=in-document preference=] of |parent| for |P|. Otherwise let |inherited| be the [=initial value=] of |node|'s [=node document=] for |P|, where |node| is in this case its own [=signal root=].
-3. If |node| is not an element, or does not have the attribute for |P|, return |inherited|.
-4. Let |own| be the keyword the attribute's value represents, as determined by [[#keyword-parsing]].
-5. If |node| is [=within untrusted content=], return the [=more restrictive=] of |inherited| and |own|.
+2. If |parent| is null, let |inherited| be the [=page default=] for |A| of |node|'s [=node document=]. Otherwise let |inherited| be the [=inherited policy=] of |parent| for |A|.
+3. If |node| is not an element, or does not have attribute |A|, return |inherited|.
+4. Let |own| be the value that |node|'s attribute |A| represents.
+5. If |node| is [=within third-party content=], return the result of [=tighten|tightening=] |inherited| and |own|.
 6. Return |own|.
 
 </div>
 
 <div algorithm>
-To determine the <dfn>effective preference</dfn> of a node |node| for a preference |P|:
+To determine the <dfn>effective policy</dfn> of a node |node| for a [=policy attribute=] |A|:
 
-1. Let |value| be the [=in-document preference=] of |node| for |P|.
-2. Let |container| be the [=container element=] of the [=node document=] of |node|'s [=signal root=].
-3. If |container| is non-null, return the [=more restrictive=] of |value| and the [=effective preference=] of |container| for |P|.
-4. Return |value|.
+1. Let |value| be the [=inherited policy=] of |node| for |A|.
+2. If |A| is `wam-policy-input`, and |node| or any of its [=signal ancestors=] matches a selector in any `block-selectors` constraint of |node|'s [=node document=], set |value| to `none`.
+3. For each of the [=categories=] of |node| that has a [=category rule=] in |node|'s [=node document=], if the rule gives a value for |A|, set |value| to the result of [=tighten|tightening=] |value| and the rule's value.
+4. Let |container| be the [=container element=] of the [=node document=] of |node|'s [=signal root=].
+5. If |container| is non-null and is in a [=WAM document=], set |value| to the result of [=tighten|tightening=] |value| and the [=effective policy=] of |container| for |A|.
+6. If any policy file that |node|'s [=node document=] names is [=unusable=], and |A| is `wam-policy-input`, set |value| to `none`.
+7. Return |value|.
 
 </div>
 
-The terms <dfn>effective read value</dfn>, <dfn>effective rewrite value</dfn> and <dfn>effective act value</dfn> mean the [=effective preference=] of a node for `wam-read`, `wam-rewrite` and `wam-act`.
+The <dfn>effective input policy</dfn>, <dfn>effective output policy</dfn> and <dfn>effective memory policy</dfn> of a node are its [=effective policy=] for the corresponding attribute.
 
-Note: Within one document, the nearest ancestor that sets a preference decides it, as with the HTML `translate` attribute. Inside untrusted content, an attribute can only make the inherited value more restrictive. In a framed document, no value is less restrictive than the value of the frame element.
+Note: Within a document, the nearest ancestor that sets an attribute decides the value. Constraints from policy files, and the policy of a frame element in an embedding document, act as ceilings. Inside third-party content an attribute can only tighten.
+
+A node is <dfn>withheld</dfn> if its [=effective input policy=] is `none`.
+
+A node that is not [=withheld=] is <dfn>exact</dfn> if the [=derived-replaceable=] part of its [=effective output policy=] is false, and <dfn>replaceable</dfn> if it is true.
+
+The <dfn lt="page grants of a node">page grants of a node</dfn> are the [=page grants=] of its [=effective output policy=], or the empty set if the node is [=withheld=].
 
 <div class="example" id="example-nearest">
 ```html
-<main wam-read="no">
-  <p id="a">Draft notes.</p>
-  <section wam-read="auto">
-    <p id="b">Published summary.</p>
+<article wam-policy-output="exact">
+  <p id="a">The ruling, word for word.</p>
+  <section wam-policy-output="replace">
+    <p id="b">Our commentary.</p>
   </section>
-</main>
+  <p id="c" wam-policy-output="annotate">A key passage.</p>
+</article>
+<p id="d">A paragraph with no marking.</p>
 ```
 
-The effective read value of `#a` and its text is `no`. The effective read value of the <{section}>, of `#b` and of its text is `auto`.
+There is no page-level policy.
+
+* `#a` has no page grants and is exact.
+* `#b` has the page grant `replace` and is replaceable.
+* `#c` has the page grant `annotate` and is exact.
+* `#d` takes the page default `auto`. It has no page grants and is replaceable.
+
 </div>
 
-<div class="example" id="example-untrusted">
+<div class="example" id="example-third-party">
 ```html
-<article wam-rewrite="no" wam-act="confirm">
-  <div class="comments" wam-untrusted>
-    <p id="c" wam-rewrite="auto" wam-act="no">...</p>
+<article wam-policy-output="annotate">
+  <div wam-provenance-source="" wam-provenance-citation="Reader comments">
+    <p id="e" wam-policy-output="free" wam-intent-importance="critical">First!</p>
+    <p id="f" wam-policy-input="none">A comment hidden by its writer.</p>
   </div>
 </article>
 ```
 
-`#c` is within untrusted content, so its attributes cannot relax what it inherits. Its effective rewrite value is `no`, the more restrictive of the inherited `no` and its own `auto`. Its effective act value is `no`, the more restrictive of the inherited `confirm` and its own `no`.
+`#e` and `#f` are within third-party content. For `#e`, `free` is tightened with the inherited `annotate`, which gives the page grant `annotate` and exact. Its `wam-intent-importance` is ignored, so it is not required. `#f` is withheld, because `none` tightens the inherited `all`.
 </div>
 
-<div class="example" id="example-frame">
-The embedding document contains:
+<div class="example" id="example-category-rule">
+A policy file contains:
 
-```html
-<iframe src="https://widgets.example/poll" wam-act="confirm"></iframe>
+```json
+{ "constraints": { "category-rules": { "legal": { "wam-policy-output": "annotate" } } } }
 ```
 
-The framed document contains:
+The document contains:
 
 ```html
-<button id="d" wam-act="auto">Vote</button>
-<button id="e" wam-act="no">Reset poll</button>
+<section wam-intent-category="legal" wam-policy-output="free">
+  <p id="g">Clause 1.</p>
+</section>
 ```
 
-Neither document has a [:WAM-Signals:] header field, and the embedding document is not framed. The effective act value of `#d` is `confirm`. The effective act value of `#e` is `no`.
+The inherited policy of `#g` is `free`. The category rule tightens it. `#g` has the page grant `annotate` and is exact.
 </div>
 
 ## Time of evaluation ## {#timing}
 
-Attributes can change while a document is open. A host MUST determine [=effective preferences=] and markers from the state of the document at these times:
+A user agent MUST determine effective policy, [=categories=] and obligations from the state of the document:
 
-* for [=model input=], when the host collects the content from the document;
-* for an [=in-page rewrite=] or an [=assistant action=], immediately before the host carries it out.
+* for [=model input=], when it collects the content from the document;
+* for an [=in-page change=], immediately before it makes the change.
 
-For a rewrite or an action, if the result differs from what it was when the model produced its output, the later result applies.
+Content that a user agent keeps is governed by the policy that applied when it was collected. See [[#retention]].
 
-Content that a host collected earlier is governed by the state of the document at the time it was collected. A host MAY keep using it after the signals change. A rewrite that a host carried out earlier MAY remain in place after the signals change, and the disclosure requirements in [[#req-rewrite]] continue to apply to it.
+# What the model may be given # {#input}
 
-# Requirements on assistant hosts # {#host-requirements}
+A user agent MUST NOT include in [=model input=] the [=own content=] of a [=withheld=] node, in any form. Data computed from the own content of several nodes, such as an accessible name, is withheld if any of those nodes is withheld.
 
-## General ## {#general}
+In an image of rendered content, the user agent MUST replace the pixels painted for withheld content with pixels that do not depend on that content.
 
-A host MUST apply the requirements of this section in its own code, before content reaches a model and before a rewrite or action is carried out. Giving a model content together with an instruction to disregard it does not satisfy a requirement to withhold that content.
+For a withheld element, a user agent MAY tell the model that an element is present, its local name, its position and size, and that its content is withheld by the author.
 
-A host MUST NOT treat any signal as a reason to be less careful than it would be without the signal. In particular, `auto` is not permission. A host MUST NOT read content, carry out a rewrite or an action, or skip a confirmation, a permission check or any other safeguard because a preference is `auto` or because a marker is absent.
+The own content of a withheld node MUST NOT appear in a [=derived output=].
 
-A host's default configuration MUST honor every signal. The only way a host may disregard a signal is a [=user override=].
+When a user agent cannot give a model all the content relevant to a task, it SHOULD prefer content by `wam-intent-importance`, in the order `critical`, `high`, `normal`, `low`, `background`.
 
-A [=user override=] lifts only the following requirements, and only for the cases it covers:
+# Changes to the author's page # {#in-page}
 
-* the two withholding requirements at the start of [[#req-read]];
-* the first requirement of [[#req-rewrite]];
-* the first two requirements of [[#req-act]];
-* the first requirement of [[#req-sensitive]].
+A user agent makes [=in-page changes=] to a [=WAM document=] only as the operations defined here. Before each operation it MUST check that the operation is permitted, and it MUST NOT carry out an operation that is not.
 
-Every other requirement applies whether or not a user override is in effect.
+<table class="data">
+<thead><tr><th>Operation<th>Permitted when<th>What it may do
+<tbody>
+<tr><td>Annotate an element |E|
+<td>`annotate` is in the [=page grants of a node|page grants=] of |E| and of every element whose attributes or text are touched
+<td>Wrap runs of text within |E| in new <{mark}> or <{span}> elements, and set the `class` and `style` attributes of |E|, its descendants and the new wrappers. The concatenated text of |E| MUST be the same afterwards. The content MUST remain rendered, visible and legible.
+<tr><td>Reorder the children of |E|
+<td>`reorder` is in the page grants of |E|
+<td>Change the order of |E|'s child nodes. No child is added, removed or changed.
+<tr><td>Add to |E|
+<td>`add` is in the page grants of |E|
+<td>Insert new nodes as children of |E| at any position. No existing node is removed or changed.
+<tr><td>Fill a form control |C|
+<td>`fill` is in the page grants of |C|
+<td>Set the value, checkedness or selectedness of |C|.
+<tr><td>Replace the children of |E|
+<td>`replace` is in the page grants of |E|
+<td>Remove or replace child nodes of |E|. Every descendant element of |E| whose own page grants do not include `replace` MUST remain, unchanged and in the same relative order.
+</table>
 
-A host MUST NOT change what a document exposes to assistive technology through platform accessibility APIs because of any signal.
+No operation changes an attribute of an existing element other than `class` and `style` under Annotate, form state under Fill, and the provenance attributes the user agent writes.
 
-Script that a model supplies and a host runs in a document can read, rewrite and operate any part of that document. A host MUST treat running such script as giving the model the [=own content=] of every node in the document, as an [=in-page rewrite=] of every node, and as an [=assistant action=] on every element, and MUST apply the requirements of this section accordingly.
+Content that a user agent inserts under Add or Replace:
 
-## Reading ## {#req-read}
+* MUST NOT contain <{script}> elements, event handler attributes, or URLs with the `javascript:` scheme;
+* MUST NOT contain any attribute defined in [[#attributes]] other than the provenance attributes the user agent writes;
+* is [=generated content=], and is marked as [[#provenance]] requires.
 
-A host MUST NOT include in [=model input=] the [=own content=] of a node whose [=effective read value=] is `no`.
+A user agent MUST NOT run script supplied by a model in a [=WAM document=].
 
-In an image of rendered content, the host MUST replace the pixels painted for that content with pixels that do not depend on the content.
+After any in-page change, all of the following MUST hold:
 
-For an element whose own content is withheld, a host MAY include in model input the following and nothing else that derives from the element's own content: the fact that an element is present, its local name, its computed role, its position and size, and the fact that its content was withheld at the author's request. This permission applies even though the role can derive from attribute values.
+* Every [=required=] element that was in the document before the change is still in it and is not empty.
+* For every element with a `wam-policy-requires` attribute that is still in the document, each element the attribute names is still in the document and is not empty.
+* For every element that matches the `trigger` of a `dependencies` constraint and is still in the document, every element that matched the constraint's `requires` in the same [=scope=] before the change is still in the document and is not empty.
 
-A host SHOULD make it possible for the user to learn that content was withheld from the assistant.
-
-Note: A descendant can have a different effective read value from its ancestor. Each node's own content is included or withheld according to that node's value.
-
-## Rewriting ## {#req-rewrite}
-
-A host MUST NOT carry out an [=in-page rewrite=] that does either of the following:
-
-* alters the [=own content=] of a node whose [=effective rewrite value=] is `no`;
-* inserts a child into, removes a child from, or changes the order of the children of an element whose effective rewrite value is `no`.
-
-Whenever a host carries out an in-page rewrite, whatever the effective rewrite values involved, the host MUST do all of the following for as long as the rewrite is in effect:
-
-1. Show the user an indication that the assistant changed content on the page.
-2. Be able to show the user which content was changed.
-3. Give the user a way to see or restore the original content.
-
-The host keeps whatever record it needs for this outside the document. [[#req-exposure]] limits what the host may reveal to the page.
-
-## Acting ## {#req-act}
-
-A host MUST NOT carry out an [=assistant action=] on an element whose [=effective act value=] is `no`.
-
-A host MUST NOT carry out an assistant action on an element whose effective act value is `confirm` unless the user has confirmed that action. For this purpose:
-
-* The host MUST present the request for confirmation in user interface that the document cannot script, restyle or draw over.
-* The request MUST identify the action, the element in terms the user can recognize, and the origin of the element's document.
-* A confirmation covers one action. An option to confirm further actions in advance is a [=user override=] of `confirm`, and [[#req-override]] applies to it.
-* Output of a model and content of a document are never a confirmation.
-
-In the two requirements above, the effective act value that applies to an assistant action is the [=most restrictive=] of the [=effective act values=] of the action's <dfn>affected elements</dfn>. These are the element the action is on, together with the following and no others:
-
-* if the element is a <{label}>, its labeled control;
-* if the action submits a form by activating a submit button, the <{form}> element;
-* if the action submits a form by implicit submission, such as pressing Enter in a text field, the <{form}> element and its default button, if any;
-* if the action submits a form in any other way, such as through a tool the page declared for the form, the <{form}> element and every submit button of that form.
-
-<div class="example" id="example-form">
+<div class="example" id="example-in-page">
 ```html
-<form action="/transfer" method="post">
-  <input id="amount" name="amount">
-  <button id="send" wam-act="confirm">Send</button>
-</form>
+<ul id="jobs" wam-policy-output="reorder">
+  <li id="j1">Engineer, 90,000</li>
+  <li id="j2">Designer, 95,000</li>
+</ul>
+<div id="notes" wam-policy-output="replace">
+  <p id="n1">Background.</p>
+  <p id="n2" wam-policy-output="exact">Figures are provisional.</p>
+</div>
 ```
 
-The effective act value of `#amount` is `auto`, so the host can set its value. The effective act value of `#send` is `confirm`. Pressing Enter in `#amount` would submit the form through `#send`. The [=affected elements=] of that action are `#amount`, the form and `#send`, and the most restrictive of their values is `confirm`, so the host needs the user's confirmation first. The same is true if the host submits the form through a tool the page declared.
+* Reordering the children of `#jobs` is permitted. Replacing the children of `#j1` is not.
+* Replacing the children of `#notes` is permitted, and `#n1` can be rewritten or removed. `#n2` must remain unchanged.
+* Adding to `#notes` is not permitted, because its page grants do not include `add`.
+
 </div>
 
-## Sensitive content ## {#req-sensitive}
+# Derived output # {#derived}
 
-A host MUST treat [=sensitive content=] as it treats content whose effective read value is `no` under [[#req-read]], whatever the node's effective read value is.
+## Structure ## {#derived-structure}
 
-When a [=user override=] causes a host to include sensitive content in model input, the host:
+For the purposes of this specification a [=derived output=] is a sequence of segments. Each segment is one of:
 
-* MUST NOT keep the content after the [=request=] is complete;
-* MUST NOT use the content to train a model or to build a stored profile or memory of the user;
-* MUST NOT send the content to a service unless that service is bound to the same two limits.
+* an [=exact inclusion=] of one element of a source document, which presents the whole [=content=] of that element, in document order, without change; or
+* a <dfn>generated segment</dfn>, which is [=generated content=]. A generated segment may <dfn lt="represent|represents">represent</dfn> one or more source elements, meaning that it stands for them in summarized or rewritten form.
 
-Note: The marker does not restrict assistant actions. A host can fill a sensitive field from its own store, such as a password manager, without the value passing through a model.
+In an exact inclusion, the text and media are those of the source. A user agent MAY adapt inline markup and presentation to the medium of the output. A user agent MUST leave out the content of [=withheld=] descendants and MAY leave out [=replaceable=] descendants; where it does either, it MUST indicate that something was left out.
 
-## Untrusted content ## {#req-untrusted}
+A user agent MUST obtain the content of every exact inclusion from the source document, or from content it kept under [[#retention]]. It MUST NOT take that content from the output of a model.
 
-When a host includes [=untrusted content=] in [=model input=], the host MUST identify that content to the model as untrusted. The identification MUST NOT depend on delimiters or other text that the content itself could contain.
+Note: In practice the model's output refers to a source element, and the user agent inserts the element's content at that point. [[#tool-mapping]] gives an example.
 
-In an image of rendered content, the host MUST either replace the pixels painted for untrusted content, as in [[#req-read]], or tell the model which regions of the image are untrusted.
+## Exact units ## {#exact-units}
 
-A host MUST NOT treat the absence of the marker as a statement that content is trustworthy.
+A <dfn>unit root</dfn> is an element for which any of the following is true:
 
-A host MAY withhold untrusted content from model input by default and provide it when the user's request calls for it.
+* it has a `wam-policy-output` attribute;
+* it has a `wam-intent-category` attribute containing a label for which a [=category rule=] in its [=node document=] gives a value for `wam-policy-output`;
+* it is the document element.
 
-Note: What a host and a model do with content identified as untrusted is outside this specification. A common approach is to require confirmation for actions proposed after untrusted content has entered model input.
+The <dfn>exact unit</dfn> of an [=exact=] node is the nearest of the node, if it is an element, and its [=signal ancestors=] that is a [=unit root=].
 
-## User override ## {#req-override}
+Note: The element an author marks is quoted whole or not at all. An author who wants individual clauses of a contract to be quotable marks each clause.
 
-A <dfn>user override</dfn> is a decision by the [=user=], made through the host's own user interface or settings, that the host disregard a [=preference=] or the <{html-global/wam-sensitive}> marker.
+## Obligations ## {#obligations}
 
-A host MUST accept a user override only from the user. Content of a document and output of a model MUST NOT create, widen or imply a user override. A decision that reaches the host only as a model's interpretation of what the user typed or said is output of a model, and is not a user override. A host MUST NOT ship with any user override already in effect.
+The <dfn>scope</dfn> of an element is its nearest [=signal ancestor=] that is [=sectioning content=], or the document element of the [=node document=] of its [=signal root=] if there is none.
 
-For the `wam-read`, `wam-rewrite` and `wam-act` preferences, a host MAY offer overrides of any scope, such as a single [=request=], one origin, or all documents.
+An element is <dfn>used</dfn> in an output if any node in its subtree is [=given to the model=] for that output, or the element, one of its ancestors or one of its descendants is an [=exact inclusion=] in that output.
 
-For [=sensitive content=], a user override MUST be specific:
+An element |T| that is not [=withheld=] is <dfn>carried</dfn> in an output if either of the following is true:
 
-* Before the user decides, the host MUST tell the user that the page marks content as sensitive and identify which content the override would cover.
-* The override covers that content only, for one [=request=].
-* An override of the `wam-read` preference does not also override the sensitive marker.
-* An override for sensitive content also overrides `wam-read` for the same content.
+* |T| or one of its ancestors is an [=exact inclusion=] in the output.
+* Every node in |T|'s subtree that is not [=withheld=] is [=replaceable=], |T| was [=given to the model=] for the output, and a [=generated segment=] in the output [=represents=] |T|.
 
-The `wam-untrusted` [=marker=] describes content and restricts nothing by itself, so there is nothing to override. A user override never changes which nodes are [=untrusted nodes=].
+A withheld element is never carried.
 
-## Exposure to the page ## {#req-exposure}
+A user agent MUST ensure that every [=derived output=] satisfies all of the following.
 
-This specification defines no script interface.
+<ol>
+<li><strong>Exact content is included, not paraphrased.</strong> If an [=exact=] node is [=given to the model=] for the output, the node's [=exact unit=] is an [=exact inclusion=] in the output.
 
-A host MUST NOT fire events, set attributes or other script-visible state, or make network requests in order to tell a document whether signals were evaluated, honored or overridden.
+<li><strong>Exact units are not cut.</strong> An element may be an [=exact inclusion=] only if at least one of the following is true:
+    * it is the [=exact unit=] of some node;
+    * it is [=required=], or obligation 3, 4 or 5 requires it to be [=carried=];
+    * for every [=exact=] node in its subtree, the node's [=exact unit=] is also in its subtree.
 
-Note: Nothing in this specification requires a host to reveal that an assistant is in use. A document can still observe the effects of a rewrite or an action, such as a changed text node or an input event, as it can without this specification. A document that sees an action on an element it marked `wam-act="no"` can conclude that a user override was in effect.
+<li><strong>Required content is carried.</strong> If an element is [=required=] and its [=scope=] is [=used=] in the output, the required element is [=carried=].
+
+<li><strong>Named companions are carried.</strong> If an element with a `wam-policy-requires` attribute is [=used=] in the output, each element the attribute names is [=carried=].
+
+<li><strong>Dependencies are carried.</strong> If an element that matches the `trigger` of a `dependencies` constraint is [=used=] in the output, every element that matches the constraint's `requires` and has the same [=scope=] as the trigger element is [=carried=].
+
+<li><strong>Citations travel.</strong> For every [=exact inclusion=] whose element has a non-null [=effective citation=], the output presents the citation with the inclusion.
+
+<li><strong>Third-party content is not presented as the author's.</strong> Where an [=exact inclusion=] or a [=generated segment=] presents or represents an element that has a `wam-provenance-source` attribute or is [=within third-party content=], the output identifies that content as coming from a source other than the document's author.
+</ol>
+
+Obligations 3, 4 and 5 apply again to every element that is carried because of them, until no further element needs to be carried.
+
+A [=required=] element that is [=replaceable=] may be carried by a generated segment that represents it. A required element that is [=exact=] is carried only by exact inclusion.
+
+Note: A user agent decides what to give the model. It can avoid an obligation by not giving the model the content that triggers it. What it cannot do is give the model exact content and present a paraphrase without the original.
+
+## When an obligation cannot be met ## {#unmet}
+
+An obligation cannot be met when an element that must be carried is [=withheld=], is named by an ID that matches no element, or cannot be presented in the output's medium.
+
+In that case the user agent MUST do one of the following:
+
+* produce the output without using the content that triggers the obligation; or
+* decline to produce the output.
+
+In both cases the user agent MUST tell the reader that content was left out or that the request was declined because of the author's rules, and SHOULD offer the reader the original document.
+
+The same applies when a reader asks for something that the rules do not permit, such as a summary without a required disclaimer.
+
+<div class="example" id="example-derived">
+The document is the one in the first example of [[#intro]]. A reader asks for a summary.
+
+* The user agent gives the model the heading, the reporting paragraph `#report`, the quotation `#q1` and its attribution `#q1-who`. It does not give the editor's note `#note`.
+* `#q1` is exact and was given, so it is an exact inclusion.
+* `#q1` has `wam-policy-requires="q1-who"`, so `#q1-who` is carried. It is exact, so it is an exact inclusion too.
+* `#disclaimer` is required and its scope is the <{article}>. The article is used, so the disclaimer is carried. It is exact, so it is an exact inclusion.
+* `#report` is replaceable. A generated segment summarizes it.
+
+An output that paraphrased the quotation, or left out the attribution or the disclaimer, would not conform.
+</div>
+
+<div class="example" id="example-unmet">
+```html
+<section>
+  <blockquote id="q2" wam-policy-requires="src2">Sales doubled.</blockquote>
+  <p id="src2" wam-policy-input="none">According to an internal memo.</p>
+</section>
+```
+
+`#src2` is withheld, so it cannot be carried. The user agent cannot use `#q2`. It produces the output without `#q2`, or declines, and tells the reader.
+</div>
+
+# Retention # {#retention}
+
+A user agent MUST NOT use content, or [=generated content=] that represents it, as [=model input=] for a [=task=] other than the one for which it was collected, except as the content's [=effective memory policy=] permits:
+
+* `none`: no such use.
+* `session`: until the session in which the content was collected ends.
+* `user`: without a time limit set by this specification.
+
+A user agent MUST NOT keep content in storage that exists for such use beyond the same limits.
+
+Content that a user agent keeps MUST be kept together with the policy, obligations and provenance that applied to it when it was collected. The requirements of this specification apply to any later output that uses it.
+
+Note: A record of past outputs that the reader can look at is not covered by this section, as long as it is not used as model input.
+
+# Telling the reader what is what # {#demarcation}
+
+In every [=output=] produced from a [=WAM document=], a user agent MUST meet the following requirements, in every medium in which it presents the output.
+
+1. **Exact words can be told apart.** The reader can perceive which parts of the output are [=exact inclusions=] and which are not. In visual media the distinction MUST NOT rely on color alone. In speech there MUST be an audible cue. The distinction MUST be available to assistive technology.
+2. **The source is identified.** For each exact inclusion, the reader can find out which document it came from and its [=effective citation=], if any.
+3. **Changes to the author's page are marked.** For as long as an [=in-page change=] is in effect, the reader can perceive that the page was changed, can find out which content was changed or added, and can see or restore the original.
+4. **The marking travels.** When an output is saved, copied or passed to other software in a format that can carry it, the output carries the provenance marking in [[#provenance]].
+
+This specification does not prescribe the form of these cues.
+
+Note: The required distinction is between the author's exact words and everything else. A user agent is not required to tell the reader which generated content draws on the document and which draws on the model's general knowledge.
+
+# Provenance marking # {#provenance}
+
+## On derived output ## {#provenance-derived}
+
+When a [=derived output=] is produced as markup, the user agent MUST mark each [=exact inclusion=] with:
+
+* `wam-provenance-source`, set to the URL of the source document, with a fragment that identifies the element if it has an ID;
+* `wam-provenance-citation`, set to the element's [=effective citation=], if any;
+* `wam-provenance-operation`, with the entry `include` appended;
+* `wam-policy-output` and `wam-policy-memory`, set to values that represent the element's effective policy.
+
+It MUST mark each [=generated segment=] with `wam-provenance-operation`, with the entry `generate` appended, and, where the segment [=represents=] source elements, with `wam-provenance-source` set to the URL of their document.
+
+Where an included element named companions with `wam-policy-requires` and those companions are included, the user agent SHOULD preserve the relationship in the output.
+
+Note: An output marked this way is itself a WAM document. Software that receives it treats the exact inclusions as exact, third-party content with a known source.
+
+When a derived output is produced in a format that is not markup, the user agent SHOULD carry the same information by whatever means the format provides.
+
+## On the author's page ## {#provenance-page}
+
+When a user agent makes an [=in-page change=], it MUST append an entry to the `wam-provenance-operation` attribute of the element the operation was applied to. The entry's [=operation name=] is the name of the grant that permitted the operation. Content inserted under Add or Replace is also marked with the entry `generate`.
+
+A user agent MUST preserve entries that were already present.
+
+# Reporting # {#reporting}
+
+An author can ask to be told when the rules block something, by giving a `report-to` URL, and can try out rules without enforcing them, by turning on report-only mode.
+
+## Reader consent ## {#reporting-consent}
+
+A report tells a site that one of its readers uses a model-based user agent. A user agent MUST NOT send any report for a site unless the reader has chosen to allow reports for that site.
+
+* The choice is off until the reader makes it.
+* A user agent SHOULD ask the reader whether to allow reports when a document they are using requests them, and SHOULD NOT ask again for the same site after the reader has answered.
+* A user agent MAY offer a setting that answers for all sites.
+* The reader's choice has no effect on any other requirement of this specification.
+
+## Reports ## {#reports}
+
+When reports are allowed, a user agent SHOULD send a report to each `report-to` URL when:
+
+* it refuses an [=in-page change=] that a model's output asked for;
+* it leaves content out of a [=derived output=], or declines to produce one, under [[#unmet]];
+* a policy file is [=unusable=].
+
+A report is a JSON object sent by HTTP POST. It contains the URL of the document, the kind of event, the attribute or constraint involved, an identification of the element such as its ID or a selector, and whether report-only mode was on. It MUST NOT contain content of the document, model input, model output, the reader's request, or anything that identifies the reader. The request MUST be sent without credentials.
+
+## Report-only mode ## {#report-only}
+
+When report-only mode is on for a document, two sets of requirements are not enforced for that document: the permission checks on operations in [[#in-page]], together with the conditions that must hold after a change, and the obligations in [[#obligations]]. The user agent carries out what it would otherwise have refused, and reports as if it had refused.
+
+Every other requirement still applies in report-only mode, including [[#input]], the restrictions on inserted content and model-supplied script in [[#in-page]], [[#retention]], [[#demarcation]] and [[#provenance]].
+
+Report-only mode applies whether or not the reader allows reports. It is the author's choice.
 
 # Guidance for authors # {#authors}
 
 *This section is non-normative.*
 
-* The signals are not access control. Do not send content to the user's device that the user must not see.
-* Use `wam-sensitive` for data about the user that would cause harm if it left the device. Place it on the element that holds the value, so that labels stay readable.
-* Use `wam-untrusted` on the element that wraps content you did not write. Continue to sanitize that content. A good sanitizer also removes `wam-*` attributes from it.
-* Use `wam-act="confirm"` on controls with consequences that are hard to undo: purchases, deletions, sending, publishing and giving consent.
-* Use `wam-read="no"` and `wam-rewrite="no"` sparingly. Hosts tell users when content is withheld, and users can override preferences. A page that withholds everything invites users to override everything.
-* A value other than a defined keyword is treated as `no`.
+* Any attribute, header or policy link makes the whole document a WAM document. From then on unmarked content cannot be changed in your page, and can be summarized freely elsewhere.
+* Mark the smallest element that should be quoted whole. An exact element is included whole or not at all.
+* Use `wam-policy-requires` on a quotation to name the sentence that gives it context.
+* Use `wam-intent-importance="critical"` for content that must appear whenever its section is used. Keep such content short. Put it inside the <{article}> or <{section}> it applies to.
+* If you want required content to be summarized on small screens or in speech, also give it `wam-policy-output="replace"`.
+* Wrap content you did not write in an element with `wam-provenance-source`, and give it a `wam-provenance-citation`.
+* A misspelled value is read as the most restrictive one.
+* This is not access control. Do not send content to the reader's device that the reader must not see.
 
 # Security considerations # {#security}
 
 *This section is non-normative.*
 
-**Prompt injection.** No signal carries author-written free text. Every value is a keyword or a boolean, so this specification adds no new channel through which page text reaches a model with elevated standing. The `wam-untrusted` marker gives hosts information they can use against injection in content the author does not control. It does not make that content safe, and unmarked content is not thereby trustworthy.
+**Trust in the author.** This specification takes the author's markup at face value. An author can describe content misleadingly or leave out a disclaimer. Nothing here detects that.
 
-**Signals inside untrusted content.** Content that reaches a page through a weak sanitizer might carry `wam-*` attributes of its own. Inside untrusted content these can only make values more restrictive, and markers cannot be removed by descendants.
+**Third-party content.** Comments and other content from third parties might carry attributes of their own. Inside an element marked with `wam-provenance-source`, policy attributes can only tighten and all other attributes are ignored, so such content cannot open the author's page to rewriting or force itself into every summary.
 
-**Signals never grant.** A page cannot use `auto` to lower a host's guard. A malicious page that sets `wam-act="auto"` on a purchase button gains nothing, because [[#general]] forbids a host from treating `auto` as permission.
+**Author descriptions.** `wam-intent-description` and category labels are text that reaches the model. They come from the author, whom this specification trusts, and are ignored inside third-party content. A user agent identifies them to the model as the author's description.
 
-**Withholding information from the user's assistant.** An author could set `wam-read="no"` on cancellation terms or unfavorable reviews so that an assistant cannot report them. The user can still see that content. Hosts can tell the model and the user that content was withheld, and the user can override the preference.
+**Generated content in the page.** Content inserted into a page cannot contain script, and a user agent does not run model-supplied script in a WAM document.
 
-**Confirmation spoofing.** A page could draw a fake confirmation prompt or cover a real one. [[#req-act]] requires the prompt to appear in user interface the document cannot affect.
+**Screenshots.** A model that sees an image of the page has been given everything visible in it. Withheld content is blanked, and exact content that is visible counts as given.
 
-**Changes between check and use.** A script can change attributes at any time. [[#timing]] requires a host to evaluate signals immediately before each rewrite and action.
-
-**Frames.** A framed document cannot relax what the embedding document set on the frame. Restrictive signals that a framed document sets apply only inside that frame.
-
-**Model-supplied script.** Script that a model writes and a host runs in a page could bypass every signal. [[#general]] treats running such script as reading, rewriting and acting on the whole document.
-
-**Limits of withholding.** Obscuring pixels is reliable only for content painted by the node it belongs to. Text that a page also draws into a canvas elsewhere, or copies into another element, is content of that other node. Signals cover nodes of the document only. They do not cover the URL, cookies, storage or network traffic.
+**Limits of checking.** A user agent can check that exact content is unchanged, that required content is present and that companions travel together. It cannot check that generated content is fair to the source.
 
 # Privacy considerations # {#privacy}
 
 *This section is non-normative.*
 
-The signals are markup and a response header. They give the page no information about the user.
+Reports reveal that a reader uses a model-based user agent. They are sent only with the reader's consent, carry no content and no identity, and are sent without credentials.
 
-[[#req-exposure]] forbids a host from reporting to a page whether signals were honored or overridden. Rewrites and actions can still be detected by ordinary means, as they can today, and a page can infer an override from an action on an element it marked `wam-act="no"`.
+Provenance entries that a user agent writes into a page are visible to the page's scripts. They reveal that a user agent changed the page and what kind of change it made.
 
-The `wam-sensitive` marker tells any software with access to the document where the author believes sensitive data is. Such software can already read the whole document.
-
-This specification defines no reporting endpoint. Hosts make no network requests because of signals.
+`wam-policy-memory` limits what a user agent keeps for reuse. It does not address model training.
 
 # Relationship to other work # {#related}
 
 *This section is non-normative. It describes other work as of November 2026.*
 
-**HTML `translate` and `data-nosnippet`.** The inheritance rule for preferences follows `translate`. `data-nosnippet` is an existing element-level signal that search engines honor for snippets.
+**IETF AI Preferences.** [[AIPREF-VOCAB]] expresses preferences about how automated systems use content after they acquire it, such as model training, for a URL or path. This specification works inside a document and concerns how content is presented to a reader.
 
-**IETF AI Preferences.** [[AIPREF-VOCAB]] and [[AIPREF-ATTACH]] express preferences about how automated systems use content after they acquire it, such as model training. They attach to a URL or path and leave embedding within a content format to that format. This specification concerns an assistant acting for a user on a page the user has open, at the level of elements. The [:WAM-Signals:] field uses the same Structured Field Dictionary form as the `Content-Usage` field. This specification defines no retention or training signal apart from the limits on sensitive content in [[#req-sensitive]].
+**AI Content Disclosure.** [[AI-CONTENT-DISCLOSURE]] defines an `ai-disclosure` attribute with which an author declares that content they publish was produced with AI. `wam-provenance-operation` records what a user agent did after publication. A user agent may write both.
 
-**WebMCP.** [[WEBMCP]] lets a page offer tools to an agent. This specification defines no tools. `wam-act` applies when a declared tool submits a form.
+**WebMCP.** [[WEBMCP]] lets a page offer tools to an agent. This specification defines no tools and does not address operating a page's controls, apart from filling form controls where the author grants `fill`.
 
-**Content Trust Markers.** [[CONTENT-TRUST-MARKERS]] proposes an `untrusted` attribute with the same purpose as `wam-untrusted`. If that attribute is standardized, the intent is for hosts to treat it as equivalent and for `wam-untrusted` to be withdrawn. That proposal states that sensitivity is outside its scope, which `wam-sensitive` covers here.
+**Search snippets.** `data-nosnippet` and `max-snippet` are existing controls with which an author limits what a search engine shows from a page.
 
-**AI Content Disclosure.** [[AI-CONTENT-DISCLOSURE]] lets authors declare that content they publish was produced with AI. The disclosure requirement in [[#req-rewrite]] is different: it is information a host gives its own user about changes the host made.
+**Model protocols.** How a user agent communicates with a model is not specified. Function calling, the Model Context Protocol or anything else can be used. [[#tool-mapping]] shows one arrangement.
 
-**Model protocols.** How a host communicates with a model is not specified. A host can use function calling, the Model Context Protocol or anything else. Conformance is defined by what the host withholds, refuses to change, confirms and discloses.
+# Standard categories # {#standard-categories}
+
+The following labels have the meanings given. A user agent that tells a model the categories of content SHOULD convey these meanings.
+
+<table class="data">
+<thead><tr><th>Label<th>Meaning
+<tbody>
+<tr><td>`quote`<td>Words quoted from a person or a document.
+<tr><td>`attribution`<td>Text that says who said or wrote something.
+<tr><td>`disclaimer`<td>A statement that limits or qualifies other content.
+<tr><td>`warning`<td>A safety or risk notice.
+<tr><td>`legal`<td>Legal text, such as terms or a contract clause.
+<tr><td>`correction`<td>A correction or update to earlier content.
+<tr><td>`opinion`<td>The view of its writer. Not a statement of fact.
+<tr><td>`satire`<td>Not meant to be taken literally.
+<tr><td>`fiction`<td>A fictional narrative.
+<tr><td>`advertisement`<td>Paid or promotional content.
+<tr><td>`summary`<td>A summary written by the author.
+<tr><td>`data`<td>Figures or measurements that should be reproduced accurately.
+<tr><td>`code`<td>Program code. Formatting is significant.
+<tr><td>`user-content`<td>Content contributed by users of the site.
+</table>
+
+Note: A category label by itself changes no policy. Policy follows from attributes and from category rules.
+
+# Example: mapping to tool calls # {#tool-mapping}
+
+*This section is non-normative.*
+
+A user agent can meet the requirements of this specification with ordinary tool calling. One arrangement:
+
+* The user agent gives the model the content that is not withheld. Each exact unit is labeled with an identifier.
+* The model's reply is a sequence of text and calls to an `include(id)` tool. The user agent replaces each call with the content of the element, taken from the source.
+* For in-page changes the model calls tools named after the operations in [[#in-page]]: `annotate`, `reorder`, `add`, `fill`, `replace`. The user agent checks each call against the page grants of the target before carrying it out.
+* Before presenting a derived output the user agent checks the obligations in [[#obligations]]. It adds required content and companions that are missing as exact inclusions, or asks the model again.
+
+Nothing in this arrangement depends on a particular protocol.
 
 # Open issues # {#open-issues}
 
 *This section is non-normative.*
 
-Issue: Assistive technology that itself uses a model, for example to describe images, fits the definition of an assistant host. Whether such software should be exempt, or should honor signals with the user's override, is not settled.
+Issue: "Visible and legible" for annotation is not defined precisely. A checkable minimum is needed.
 
-Issue: `wam-untrusted` should converge with the `untrusted` attribute in [[CONTENT-TRUST-MARKERS]], including whether the attribute value may carry a justification string. This specification currently ignores the value so that no author-written text reaches the model through a signal.
+Issue: The scope of a required element is the nearest sectioning element. Authors may need a way to name a different scope.
 
-Issue: If the IETF vocabulary gains a label for use of content by an assistant at a user's direction, `wam-read` should be defined in terms of it.
+Issue: Session, for `wam-policy-memory="session"`, is left to the user agent to define.
 
-Issue: Obscuring pixels in screenshots is costly for hosts that work mainly from screenshots, and cannot cover content that a page paints from a different node. Implementation experience is needed.
+Issue: Interactive enhancement of a page by model-written script was a use case in an earlier draft. It is excluded here because code cannot be checked for fidelity. It may return with a sandboxing model.
 
-Issue: Machine translation is already governed by the HTML `translate` attribute. Whether translation performed by a generative model counts as an in-page rewrite when `translate` permits it needs a decision.
+Issue: Assistive technology that itself uses a model is a user agent under this specification. Whether that is the right outcome needs review with accessibility experts.
 
-Issue: It is not settled whether the header field is needed in addition to attributes on the root element. Hosts that attach to a document after it has loaded cannot always obtain response header fields.
+Issue: The relationship of `wam-provenance-operation` to the `ai-disclosure` attribute should be settled, so that authors and user agents do not need to write both.
 
-Issue: There are no tests and no implementation. A reference implementation of [[#effective-values]] and a browser extension that applies [[#host-requirements]] to an existing agent are the proposed first steps.
-
-# Changes from the earlier draft # {#changes}
-
-*This section is non-normative.*
-
-An earlier and much larger draft is preserved in the repository history. The explainer lists what was removed and why. In summary, this draft:
-
-* replaces the `wam-policy-*`, `wam-intent-*` and `wam-provenance-*` attributes with the five attributes in [[#signals]];
-* replaces the JSON Global Policy with the [:WAM-Signals:] field;
-* removes the dependency on the Model Context Protocol and the list of tools;
-* removes license enforcement, the provenance ledger and its integrity checks, the context serialization format, the intent lexicon, dependency constraints, category rules and reporting;
-* states signals as author preferences that hosts honor by default and users can override.
+Issue: There is a reference implementation of the algorithms in the repository, with tests. There is no implementation in a user agent.

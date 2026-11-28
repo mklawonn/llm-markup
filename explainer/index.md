@@ -4,256 +4,215 @@
 
 This explainer describes the design in [spec/index.bs](../spec/index.bs). The spec is normative. Where this document and the spec differ, the spec is correct.
 
-This is an early proposal. It has no implementation, no tests, and no feedback from browser vendors or publishers yet.
-
-An earlier and much larger design was withdrawn in November 2026. [What was removed](#what-was-removed-from-the-earlier-draft) explains why.
+This is an early proposal. The repository has a reference implementation of the spec's algorithms, with tests. No user agent implements it, and it has had no review by browser vendors or publishers.
 
 ## The problem
 
-Browsers, browser extensions and automation tools now connect language models to web pages. The model reads the page. In some products it also changes what the user sees, or clicks and types on the user's behalf.
+More and more reading happens through a language model. A reader asks for a summary, an answer, a simpler version or a spoken version, and a model produces it from the author's page. Sometimes the reader never sees the page.
 
-A page author knows things about the page that this software cannot reliably work out:
+Today the author has no say in how that happens:
 
-- which parts hold the user's account numbers, one-time codes or health data;
-- which parts were written by strangers, such as comments and reviews;
-- which buttons do something that is hard to undo;
-- which text has to be shown exactly as written, such as a contract or a quotation.
+- A quotation can be paraphrased, or shown without the sentence that says who said it.
+- A disclaimer, a warning or a correction can be dropped.
+- Legal text can be reworded.
+- Material that was never meant to be used, such as an internal note, can end up in the answer.
+- A reader comment can be presented as if the author wrote it.
 
-There is no standard way for the author to say any of this to the software. Each product guesses.
+And the reader cannot tell which words in the answer are the author's and which the model produced.
 
 ## Goals
 
-- Let authors mark parts of a page with a small set of signals that any assistant can read.
-- Define what software that honors the signals has to do, in terms that can be tested.
-- Keep the user in charge of their own assistant.
-- Add no new way for a page to influence a model.
+- Let an author state, in the page, what a model may be given, what may be changed, and what must be carried through exactly or always included.
+- Make those rules follow the content wherever it is presented: in the page, in a panel, in speech, in a generated document, or in content passed to other software.
+- Let the reader tell the author's exact words from generated ones.
+- Define the rules so that a user agent can apply and check them mechanically, without relying on the model to comply.
 
 ## Non-goals
 
-- **Access control.** The user can see everything the page renders. So can the user's software. The signals are cooperative, like `robots.txt`.
+- **Protection against a misleading author.** The standard takes the author's markup at face value.
+- **Guarantees against software that ignores the standard.** It is cooperative, like `robots.txt`.
+- **Access control.** The reader can see everything the page renders.
 - **Crawling and training.** The IETF AI Preferences work covers how automated systems use content after collecting it.
-- **Tools.** WebMCP covers how a page offers tools to an agent.
-- **Labelling content that the author produced with AI.** The W3C AI Content Disclosure report covers that.
-- **How a browser talks to its model.** That is internal to each product.
+- **Tools and agents operating a site.** WebMCP covers how a page offers tools.
+- **How a user agent talks to its model.** Any protocol can be used.
 
 ## The proposal
 
-Five HTML attributes and one HTTP response header.
+A set of HTML attributes in three groups, plus a response header and a policy file for page-wide rules.
 
-Three attributes are **preferences**. They say what the author would like.
-
-| Attribute | Values | Meaning |
+| Group | Attributes | Purpose |
 |---|---|---|
-| `wam-read` | `auto`, `no` | `no`: please do not give this content to a model. |
-| `wam-rewrite` | `auto`, `no` | `no`: please show this content as I wrote it. |
-| `wam-act` | `auto`, `confirm`, `no` | `confirm`: please have the user confirm before operating this. `no`: please do not operate this. |
-
-`auto` means the author states no preference. An element without the attribute inherits the value of its nearest ancestor that has one. When no ancestor and no header sets a preference, the value is `auto`.
-
-Two attributes are **markers**. They describe the content.
-
-| Attribute | Meaning |
-|---|---|
-| `wam-sensitive` | This is personal or secret data about the user. |
-| `wam-untrusted` | I do not vouch for this content. |
-
-The `WAM-Signals` response header sets the same signals for a whole document:
-
-```http
-WAM-Signals: rewrite=no, act=confirm
-```
+| Policy | `wam-policy-input`, `wam-policy-output`, `wam-policy-memory`, `wam-policy-requires` | What the model may be given, what may be changed, what may be kept, and what must travel together. |
+| Intent | `wam-intent-importance`, `wam-intent-category`, `wam-intent-description` | What the content is and how much it matters. |
+| Provenance | `wam-provenance-source`, `wam-provenance-citation`, `wam-provenance-operation` | Where content came from and what was done to it. |
 
 ### Example
 
 ```html
-<main>
-  <article wam-rewrite="no">
-    <h1>Court ruling, full text</h1>
-    <p>...</p>
-  </article>
+<article>
+  <h1>Council audit: what we know</h1>
+  <p>Our reporting on the audit so far.</p>
 
-  <h2>Reader comments</h2>
-  <div wam-untrusted>
-    <p>...</p>
-  </div>
+  <blockquote id="q1" wam-policy-output="exact" wam-policy-requires="q1-who">
+    The funds were misappropriated.
+  </blockquote>
+  <p id="q1-who" wam-policy-output="exact">
+    So claimed the opposition leader, who provided no evidence.
+  </p>
 
-  <p>Account number: <span wam-sensitive>4417 1234 5678 9113</span></p>
+  <p wam-intent-importance="critical" wam-policy-output="exact"
+     wam-intent-category="disclaimer">
+    No finding of wrongdoing has been made.
+  </p>
 
-  <button wam-act="confirm">Delete account</button>
-</main>
+  <aside wam-policy-input="none">Editor's note, not for publication.</aside>
+</article>
 ```
 
-### What a conforming assistant does
+A reader asks for a summary. A conforming user agent:
 
-| Signal | Behavior by default | Can the user override it |
+- does not give the model the editor's note;
+- shows the quotation exactly as written if the summary uses it, together with the sentence that attributes it;
+- includes the disclaimer, word for word, in any summary of the article;
+- lets the model summarize the reporting paragraph freely;
+- shows the reader which words are the author's.
+
+### What an author can say about output
+
+`wam-policy-output` takes a keyword or a list of grants.
+
+| Value | In the author's page | In a summary or other new output |
 |---|---|---|
-| `wam-read="no"` | The content is not given to the model in any form. In screenshots it is blanked out. The assistant may be told that something was withheld. | Yes, at whatever scope the assistant offers, such as one request or one origin. |
-| `wam-rewrite="no"` | The content is not replaced, removed, reordered, hidden or altered in the page, and nothing is inserted into it. Highlights, outlines and underlines are still allowed. | Yes. |
-| `wam-act="confirm"` | The user confirms each action in a prompt the page cannot touch. Filling a form field counts as an action. | Yes. |
-| `wam-act="no"` | The assistant does not operate the element. | Yes. |
-| `wam-sensitive` | The content is withheld in the same way as `wam-read="no"`. If the user chooses to share it, it is not kept afterwards and not used for training or memory. | Only for one request, and only after being told the page marks it as sensitive. |
-| `wam-untrusted` | If the content is given to the model, it is labelled as untrusted by a means that does not depend on text the content could contain. | Not applicable. The marker restricts nothing by itself. |
+| `auto` (the default) | No changes | May be summarized, rewritten or left out |
+| `exact` | No changes | Appears exactly, or not at all |
+| `annotate` | Highlights and styling; text unchanged | Exact |
+| `reorder` | Children may be reordered | Exact |
+| `add` | Generated content may be inserted | Exact |
+| `fill` | Form controls may be filled in | Exact |
+| `replace` | Content may be rewritten or removed | May be summarized, rewritten or left out |
+| `free` | All of the above | May be summarized, rewritten or left out |
 
-Whenever an assistant rewrites anything in a page, with or without a signal present, it shows the user that it did so and lets the user see the original.
+Grants can be combined, for example `wam-policy-output="annotate add"`.
 
-## Scenarios
+### What must be carried
 
-### A bank statement
-
-```html
-<table>
-  <tr><th>Account</th><td wam-sensitive>GB29 NWBK 6016 1331 9268 19</td></tr>
-  <tr><th>Balance</th><td wam-sensitive>£4,210.55</td></tr>
-</table>
-<a href="/help/fees">How fees work</a>
-```
-
-The user asks the assistant to explain a fee. The assistant can read the help content. The account number and balance stay on the device unless the user decides to share them for that one request.
-
-The bank and the browser want the same outcome here. That is why this marker is the part of the proposal most likely to be honored widely.
-
-### Webmail and product reviews
-
-```html
-<div class="message-body" wam-untrusted>
-  ... the text of an email from someone else ...
-</div>
-```
-
-Text written by other people is a common route for prompt injection. The site knows where that text is. The marker tells the assistant, and the assistant labels the content as untrusted when it passes it to the model.
-
-A site that hosts user-uploaded pages can mark whole documents from the server:
-
-```http
-WAM-Signals: untrusted
-```
-
-### Text that must stay as written
-
-```html
-<blockquote wam-rewrite="no" cite="https://example.org/speech">
-  Four score and seven years ago ...
-</blockquote>
-```
-
-The user asks the assistant to simplify the page. The commentary is simplified in place. The quotation is left as it is. The assistant can still highlight it or explain it in a side panel.
-
-### Actions that are hard to undo
-
-```html
-<form action="/orders" method="post">
-  ...
-  <button wam-act="confirm">Place order</button>
-</form>
-```
-
-The assistant can fill the form. Before it submits, the user sees a prompt from the browser that names the action and the site.
-
-### Controls meant for a person
-
-```html
-<label wam-act="no">
-  <input type="checkbox" name="consent"> I have read and agree to the terms
-</label>
-```
-
-The author asks that an assistant not tick the box. The user can tick it, or can allow the assistant to do so through the assistant's own controls.
+- **Required content.** `wam-intent-importance="critical"` makes an element required. It is carried into every output that uses anything from the section it is in.
+- **Companions.** `wam-policy-requires` on an element names other elements that must accompany it wherever it is used. A quotation names its attribution this way.
+- **Citations.** Content with `wam-provenance-citation` carries the citation into every output that includes its exact words.
 
 ## Design decisions
 
-### Authors state preferences, and the user decides
+### A contract for transformation
 
-The earlier draft let authors set hard limits on the user's assistant, with editing forbidden unless the author opted in. That would have blocked translation and simplification of content the user can already read, with no way for the user to say otherwise.
+The subject of the standard is what happens to an author's content on its way to a reader through a model. Every rule is about one of three things: what the model may be given, what may be changed, and what must be carried through.
 
-In this draft an assistant honors every signal by default and never ships with overrides switched on. The user can override a preference through the assistant's own settings or prompts. Page content and model output can never create an override. That includes a model's reading of something the user typed in a chat: the decision has to reach the assistant's own code directly, for example through a button.
+### The rules follow the content
 
-`wam-sensitive` has a stricter rule because it protects the user: an override is for one request, after the user has been told.
+The rules do not mention tabs, windows or panels. The spec defines an *output* as anything a user agent produces from a document with a model and presents to a reader or passes to other software. A requirement such as "this quotation is exact" applies to all of them. A user agent that keeps content for later keeps the rules with it.
 
-### The assistant's own code applies the signals
+### Locked in the page, free elsewhere, unless the author says otherwise
 
-A model may not follow instructions. The spec therefore places every requirement on the software between the page and the model. Passing content to a model with a note to ignore it does not count as withholding it.
+In the author's own page the reader assumes they are reading the author's words, so unmarked content cannot be changed there. In a summary the reader knows the words are generated, so unmarked content can be summarized or left out. If it could not, no summary would be possible. The author can change either default.
 
-### Signals never grant anything
+A page with no markup at all is outside the standard.
 
-A page could set `wam-act="auto"` on a purchase button and hope that an assistant reads this as permission. The spec forbids that reading. A signal can add care. It cannot remove a safeguard the assistant would otherwise apply.
+### No override by the reader
 
-### Keywords only
+The standard exists to give authors an assurance, and readers the same assurance about what they are shown. A user agent that let a reader switch the rules off could give neither. Where a request cannot be met within the rules, the user agent says so and offers the original.
 
-Every signal is a keyword or a boolean. The earlier draft passed author-written descriptions and "optimized system prompts" to the model. That gave pages a privileged channel into the model's context, which is the thing prompt injection defenses try to prevent. This draft has no free-text signal.
+An author who wants content to be adaptable, for example summarized on a small screen or in speech, marks it `replace`.
 
-### One inheritance rule, with one exception
+### Generated text accompanies exact words and does not replace them
 
-The nearest ancestor that sets a preference decides it. This is how the HTML `translate` attribute works, and authors already understand it.
+A reader can ask for a contract clause in plain English. The user agent shows the generated explanation next to the exact clause. This is the general rule for exact content: if the model is given it, the output includes it.
 
-The exception covers places where a second party supplies markup. Inside untrusted content, an attribute can only make the inherited value more restrictive. A comment that carries `wam-read="auto"` cannot undo the page's `wam-read="no"`. In a framed document, no value is less restrictive than the value on the frame element.
+### Authors choose the unit
 
-Markers cannot be removed by descendants at all.
+An exact element is included whole or not at all. The author decides how large the unit is by choosing which element to mark. A contract marked as one element is quoted as a whole. A contract with each clause marked is quotable clause by clause.
 
-### An invalid value means `no`
+### Every trigger is mechanical
 
-A misspelled value such as `wam-read="none"` is treated as `no`. The author clearly meant to restrict something, and a keyword added in a later version should make older software more careful.
+A user agent cannot tell whether generated text "draws on" a passage. So the rules are triggered by things it can observe: what it gave the model, and what it placed in the output. Exact content that was given to the model must appear. A required element must be carried if anything from its section was used.
 
-### Nothing is reported to the page
+This makes the rules conservative. A user agent that does not want a quotation in an answer does not give the quotation to the model.
 
-The earlier draft wrote provenance attributes into the page and fired events when the assistant changed something. That told every page script that the visitor uses an assistant, and what it did.
+### The user agent places protected content
 
-In this draft the record of changes stays inside the assistant, and the assistant does not report to the page whether signals were honored. A page can still notice the effects of a rewrite or an action, as it can today.
+The model never writes exact content. Its output refers to a source element, and the user agent inserts that element's text from the source. Changes to the page are a fixed set of operations, each checked against what the author granted before it is carried out. The spec shows how ordinary tool calling can implement this. It does not require the Model Context Protocol or any other protocol.
 
-### No dependency on a model protocol
+### The reader can tell what is what
 
-The earlier draft required the browser to expose a fixed list of Model Context Protocol tools. Products connect a browser to a model in different ways, and nothing about interoperability between pages and assistants depends on the shape of that connection.
+In every output, in every medium, the reader can perceive which words are the author's exact words. On a screen this cannot rely on color alone, and in speech there is an audible cue. Changes to the page are marked and can be undone. When output is saved or passed on as markup, it carries provenance attributes, so the next piece of software knows which parts are exact and where they came from.
 
-Conformance is defined by outcomes: what is withheld, what is left unchanged, what is confirmed, and what is disclosed. These can be tested by putting a test double in place of the model. A product can use function calling, MCP or anything else.
+The spec requires the outcome and leaves the design of the cues to each user agent.
 
-### `wam-rewrite` covers the page only
+### Content from others
 
-Assistants today mostly answer in a side panel and do not edit the page. A signal about in-page changes cannot also control what an assistant says elsewhere, and the spec does not pretend that it does. An author who wants content left out of an assistant's processing uses `wam-read`.
+An author wraps comments and other content they did not write in an element with `wam-provenance-source`. Markup inside it cannot loosen the author's rules or make itself required, and a user agent does not present that content as the author's.
 
-## What was removed from the earlier draft
+### Reports need the reader's consent
 
-| Removed | Reason | Where the concern is handled now |
+An author can ask for reports when the rules block something, and can run rules in a trial mode that reports without enforcing. A report reveals that a reader uses a model-based user agent, so none is sent unless the reader has agreed for that site. The default is off, and the user agent asks.
+
+## How this differs from the February 2026 draft
+
+The structure and attribute names come from the earlier draft. The main changes:
+
+| Area | Earlier draft | Now |
 |---|---|---|
-| Model Context Protocol tool list and lifecycle | Internal to each product. Listing every element inside tool definitions does not scale. | Not specified. |
-| `wam_invoke`, intent function and workflow, tool schemas | Duplicates WebMCP. | WebMCP. `wam-act` applies to forms that tools submit. |
-| Nine output tokens (`style`, `layout`, `data`, and others) | The review behind this revision found no product that edits pages at that level of detail. One token allowed script insertion. | `wam-rewrite` and `wam-act`. |
-| Input channels (`structure`, `text`, `attributes`, `media`) | Complex, and the two default values in the draft contradicted each other. | `wam-read` and `wam-sensitive`. |
-| `wam-policy-memory`, including `training` | Duplicates the IETF vocabulary. The default could not hold across a multi-turn session. | IETF AI Preferences. `wam-sensitive` carries a retention limit. |
-| License enforcement from SPDX identifiers | Puts legal interpretation in the browser. Whether a license term applies to a private, on-device change is a legal question. | Removed. `rel="license"` remains available for declaring a license. |
-| Provenance attributes, ledger, integrity checks and revert | Conflicts with frameworks that re-render the page. Reveals assistant use to page scripts. | A disclosure requirement on the assistant, kept out of the page. |
-| Confidence scores and citations | No way to calibrate or verify them. | Removed. |
-| Intent descriptions, lexicon and system prompts | A channel for page text to reach the model with elevated standing. | Removed. |
-| JSON Global Policy, category rules, dependencies, `report-to`, `report-only` | Large surface, and several rules conflicted. `report-only` let violations proceed. | The `WAM-Signals` header. |
-| Normative context format (HTML fragment, whitespace rules) | Products use accessibility trees and screenshots as well as markup. | The spec defines what must be withheld, in any form. |
-| Shadow DOM policy boundaries with opt-in inheritance | A page-level restriction did not reach component content by default. | Shadow content inherits from its host. |
-| WebIDL, JavaScript API and events | Described a design that the last refactor had already replaced. | No script interface. |
-| Conformance tests | No implementation existed, and several tests asserted nothing. | To be rebuilt alongside a reference implementation. |
+| Coverage | Changes to the page, and what goes into the model | Also every other output: summaries, speech, generated documents, handoffs |
+| Output values | `readonly`, `style`, `interaction`, `layout`, `annotation`, `content`, `data`, `append`, `intent`, `mutable` | `auto`, `exact`, `annotate`, `reorder`, `add`, `fill`, `replace`, `free` |
+| Script insertion | Allowed by `interaction` | Not allowed. Code cannot be checked for fidelity |
+| Model-set metadata | Allowed by `intent` | Not allowed |
+| Input values | `none`, `structure`, `text`, `attributes`, `media`, `all` | `none`, `all` |
+| Memory values | `none`, `session`, `user`, `training` | `none`, `session`, `user`. Training is left to the IETF work |
+| How rules combine | Intersection in the spec, override in the explainer | Nearest ancestor decides. Policy-file constraints and frames act as ceilings |
+| Required content | `critical` meant "keep in context" | `critical` means carried into every output that uses its section |
+| Dependencies | CSS selectors in the global policy | `wam-policy-requires` on the element. Selectors remain available in policy files |
+| Licenses | Rules derived from SPDX identifiers | Removed. Citations travel with exact content |
+| Provenance | Attributes, a ledger, tamper detection, automatic revert, confidence scores | Attributes on output and on changed pages. No ledger, tamper detection or confidence |
+| Enforcement | A fixed list of Model Context Protocol tools | A requirement that the user agent places protected content and checks operations. No protocol named |
+| Tools | `wam_invoke`, intent function and workflow | Removed. See WebMCP |
+| Reader override | Not addressed | None |
+| Reporting | Automatic | Only with the reader's consent |
+| Page policy | JSON in a header or meta tag | A structured header for defaults, and a linked JSON policy file |
+| Shadow DOM | Boundary with opt-in inheritance | Content inherits from its host |
+| JavaScript API | WebIDL interfaces and events | None |
+
+## Use cases
+
+The [use-cases](./use-cases/) directory has a worked scenario for each of these:
+
+- Summary with a required disclaimer and an attributed quotation
+- A spoken answer
+- A contract clause explained in plain language
+- Highlighting legal text without altering it
+- Reordering a list without changing its items
+- Filling in a form without changing its labels
+- A news quotation that must keep its context
+- Reader comments
+- Attribution that travels
+- Site-wide rules by category
+- An archived thread, where two categories apply
+- Trying out rules with reporting
+- Passing output to other software
 
 ## Relationship to other work
 
 This section describes other work as of November 2026.
 
-- **IETF AI Preferences.** The working group's vocabulary has labels such as `train-ai` and `search`, attached to a URL or path through a `Content-Usage` header or `robots.txt`. Its drafts leave embedding inside a content format to that format. WAM works at the level of elements and concerns an assistant acting for a user on an open page. The `WAM-Signals` header uses the same structured field form as `Content-Usage`. <https://github.com/ietf-wg-aipref/drafts>
-- **WebMCP.** A draft from the W3C Web Machine Learning Community Group that lets a page register tools for an agent. WAM defines no tools. <https://github.com/webmachinelearning/webmcp>
-- **Content Trust Markers.** An explainer that proposes an `untrusted` attribute for the same purpose as `wam-untrusted`. If it is standardized, `wam-untrusted` should be withdrawn in its favor. That explainer says sensitivity is outside its scope. <https://github.com/explainers-by-googlers/content-trust-markers>
-- **AI Content Disclosure.** A W3C Community Group report that defines an `ai-disclosure` attribute for content an author produced with AI. WAM's disclosure requirement is about changes the user's own assistant made. <https://github.com/w3c-cg/ai-content-disclosure>
-- **HTML `translate` and `data-nosnippet`.** Existing element-level signals that software honors voluntarily. WAM follows the same model.
-
-A W3C working group for the agentic web was being chartered in late 2026, with markup-based descriptions and content trust levels in its draft scope. That group is the likely place to propose this work.
+- **IETF AI Preferences.** Expresses preferences such as "do not train on this", for a URL or path. It does not work inside a document and does not address how content is presented to a reader. <https://github.com/ietf-wg-aipref/drafts>
+- **AI Content Disclosure.** A W3C Community Group report with an `ai-disclosure` attribute, by which an author declares that published content was produced with AI. WAM's provenance attributes record what a user agent did after publication. The two should be aligned. <https://github.com/w3c-cg/ai-content-disclosure>
+- **WebMCP.** Lets a page offer tools to an agent. WAM defines no tools. <https://github.com/webmachinelearning/webmcp>
+- **Search snippet controls.** `data-nosnippet` and `max-snippet` let an author limit what a search engine shows from a page. They are the nearest existing practice to what WAM does.
 
 ## Limits
 
-- Software that does not implement the spec ignores the signals.
-- Blanking out content in screenshots is costly, and it cannot cover text that a page paints from a different element.
-- An assistant that runs model-written script in a page has to treat that as reading, rewriting and acting on the whole page, so any restrictive signal on the page blocks it unless the user overrides.
-- An author can use `wam-read="no"` to keep unfavorable content away from the user's assistant. The spec answers this by letting the assistant say that something was withheld and by letting the user override.
-- The signals cover the document's elements. They do not cover the URL, cookies or network traffic.
+- Software that does not implement the standard ignores it.
+- A user agent can check that exact content is unchanged, that required content is present and that companions travel together. It cannot check that generated text is fair to the source.
+- The rules are conservative. A page with many exact elements will produce outputs that quote heavily, or outputs that leave those elements out.
+- A user agent that works from screenshots has given the model everything visible, so it has to include every visible exact element or blank it first.
 
 ## Open questions
 
-The spec lists open issues in its final sections. The main ones are how assistive technology that uses a model should be treated, how `wam-untrusted` converges with Content Trust Markers, and whether the header is needed in addition to attributes on the root element.
-
-## Next steps
-
-1. Write a reference implementation of the effective value algorithm, with tests.
-2. Build a browser extension that applies the requirements to an existing agent, to learn what is hard to implement.
-3. Take the proposal to the group being chartered for agentic web work.
+The spec lists its open issues in its final sections. The main ones are a checkable definition of "visible and legible" for annotation, whether authors need to set the scope of required content explicitly, how assistive technology that uses a model should be treated, and alignment with the `ai-disclosure` attribute.

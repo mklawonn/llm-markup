@@ -4,35 +4,40 @@ This document answers the questions in the W3C TAG [Self-Review Questionnaire: S
 
 **What information does this feature expose, and for what purposes?**
 
-None to websites by design. The feature consists of markup and a response header that the site itself writes. An assistant reads them. The spec defines no script interface, and "Exposure to the page" forbids an assistant from reporting to a page whether signals were honored or overridden. A page can still observe the effects of rewrites and actions, as it can without this spec, and can infer an override from an action on an element it marked `wam-act="no"`.
+Two things can reach a website.
+
+- *Reports.* If an author asks for reports and the reader has agreed for that site, the user agent tells the site when the author's rules blocked something. A report names the document, the rule and the element. This lets authors see whether their markup works.
+- *Provenance entries in the page.* When a user agent changes a page, it records the kind of change in an attribute on the changed element. Page scripts can read it.
+
+Both reveal that the reader uses a model-based user agent.
 
 **Do features in your specification expose the minimum amount of information necessary to implement the intended functionality?**
 
-Yes. Information flows from the page to the assistant only.
+Reports are off until the reader allows them, and they carry no document content, no model input or output, no reader request and no identity. Provenance entries carry an operation name and an optional short explanation.
 
 **Do the features in your specification expose personal information, personally identifiable information, or information derived from either?**
 
-No. The `wam-sensitive` marker works in the other direction. It tells an assistant where personal data is so that the assistant can keep it out of model input.
+No. Reports are sent without credentials.
 
 **How do the features in your specification deal with sensitive information?**
 
-Content marked `wam-sensitive` is withheld from the model by default. A user can share it for a single request after being told that the page marks it as sensitive. Shared content is not kept after the request and is not used for training or memory.
+An author can withhold content from a model with `wam-policy-input="none"`, and can limit how long content is kept with `wam-policy-memory`. The spec has no separate category for sensitive data.
 
 **Does data exposed by your specification carry related but distinct information that may not be obvious to users?**
 
-No.
+A report shows that a reader's user agent attempted something the rules blocked, which hints at what the reader asked for. This is the reason reports need consent.
 
 **Do the features in your specification introduce state that persists across browsing sessions?**
 
-The spec requires none. An assistant may store a user's override settings, as it stores any other preference. An assistant keeps a record of each in-page rewrite, outside the document, for as long as the rewrite is in effect.
+The reader's choice about reports for a site persists. Content may be kept across sessions only where the author set `wam-policy-memory="user"`, and it is kept together with the author's rules.
 
 **Do the features in your specification expose information about the underlying platform to origins?**
 
-No. The feature gives a page no new interface for detecting an assistant. In-page rewrites and simulated input can be detected by ordinary means, as they can without this spec.
+No.
 
 **Does this specification allow an origin to send data to the underlying platform?**
 
-A page sends keywords and booleans to the assistant. No author-written free text is carried by any signal, so the feature does not give a page a new way to place text in front of a model.
+Yes. A page sends policy keywords, category labels and free-text descriptions (`wam-intent-description`) that a user agent may pass to a model. The spec trusts the author for these. They are ignored inside content the author marks as coming from someone else.
 
 **Do features in this specification enable access to device sensors?**
 
@@ -40,7 +45,7 @@ No.
 
 **Do features in this specification enable new script execution or loading mechanisms?**
 
-No.
+No. Content a user agent inserts into a page cannot contain script, and a user agent does not run model-supplied script in a WAM document. A policy file is fetched as JSON and must be same-origin or readable under CORS.
 
 **Do features in this specification allow an origin to access other devices?**
 
@@ -48,7 +53,7 @@ No.
 
 **Do features in this specification allow an origin some measure of control over a user agent's native UI?**
 
-A page can cause a confirmation prompt to appear by setting `wam-act="confirm"`. The assistant controls the prompt's content and appearance. A page could set `confirm` on many controls to make an assistant tedious to use. A user can override the preference.
+An author's rules determine what a user agent may show: exact content appears as written, required content appears, and the user agent marks which words are the author's. The author does not control how any of this looks or sounds. A document that requests reports can cause the user agent to ask the reader for consent, at most once per site.
 
 **What temporary identifiers do the features in this specification create or expose to the web?**
 
@@ -56,11 +61,11 @@ None.
 
 **How does this specification distinguish between behavior in first-party and third-party contexts?**
 
-A framed document cannot relax a preference that the embedding document set on the frame element. Restrictive signals that a framed document sets apply only inside the frame. An embedding document can mark a frame as untrusted.
+A framed document follows its own rules, and cannot be looser than what the embedding document set on the frame element. Content an author marks with `wam-provenance-source` is third-party content: markup inside it can only tighten policy, and it is not presented as the author's.
 
 **How do the features in this specification work in the context of a browser's Private Browsing or Incognito mode?**
 
-The same way. Nothing the spec requires needs to persist after the document is closed.
+The same way. A user agent would be expected not to persist content or report choices beyond such a session.
 
 **Does this specification have both "Security Considerations" and "Privacy Considerations" sections?**
 
@@ -68,11 +73,11 @@ Yes.
 
 **Do features in your specification enable origins to downgrade default security protections?**
 
-No. The spec states that a signal can never be a reason for an assistant to do something it would not otherwise do. `auto` is not permission.
+No. The rules restrict what a user agent does with a document's own content. Grants such as `replace` permit changes to that document only, and inserted content cannot contain script.
 
 **What happens when a document that uses your feature is kept alive in BFCache instead of getting destroyed after navigation?**
 
-Nothing specific. Signals are evaluated from the current state of the document each time an assistant collects content or is about to act.
+Nothing specific. Policy is evaluated from the state of the document when content is collected and before each change.
 
 **What happens when a document that uses your feature gets disconnected?**
 
@@ -80,14 +85,16 @@ Nothing specific.
 
 **Does your spec define when and how new kinds of errors should be raised?**
 
-No errors are raised to the page. An unrecognized attribute value is treated as `no`. An unparseable header is ignored.
+No errors are raised to the page. An attribute value that is not allowed is read as the most restrictive value. A policy file that cannot be used causes the whole document to be withheld from the model.
 
 **Does your feature allow sites to learn about the user's use of assistive technology?**
 
-No. The spec forbids an assistant from changing what is exposed to assistive technology because of a signal. How assistive technology that itself uses a model should be treated is an open issue in the spec.
+Not directly. Assistive technology that uses a model is a user agent under the spec, so a report or a provenance entry from it would look like one from any other user agent. The spec lists the treatment of such software as an open issue.
 
 **What should this questionnaire have asked?**
 
-*Can a page use the feature to attack or mislead an assistant?* The spec's security considerations cover this. In brief: signals carry no free text; attributes inside untrusted content can only restrict; `auto` grants nothing; confirmation prompts appear in user interface the page cannot affect; and signals are checked immediately before each action.
+*Can a page use the feature to mislead a reader?* Yes, to the extent that an author can mark content misleadingly. The spec states that it trusts the author and does not try to detect this.
 
-*Can a page use the feature against the user's interests?* An author can ask that an assistant not read content the user would want it to read. An assistant can tell the user that content was withheld, and the user can override the preference.
+*Can content from a third party use the feature against the author?* The spec limits this. Inside content marked with `wam-provenance-source`, policy attributes can only tighten and every other attribute is ignored, so a comment cannot open the page to rewriting or force itself into every summary. This depends on the author marking such content.
+
+*Can an author use the feature against the reader?* An author can require content to be included and can prevent paraphrase, and the reader cannot override that. The reader can always open the original document, and the user agent tells the reader when a request was declined or content was left out because of the author's rules.

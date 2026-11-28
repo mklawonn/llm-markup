@@ -1,33 +1,56 @@
 # Web Agent Markup (WAM)
 
-> **Status:** early proposal. No implementation and no tests exist yet. Names and rules may change.
+> **Status:** early proposal. Names and rules may change. The repository includes a reference implementation of the spec's algorithms with tests. No user agent implements it.
 
-Web Agent Markup lets a page author tell AI assistants how the author would like parts of a page treated. It defines five HTML attributes and one HTTP response header, and it defines what software that connects a model to a page has to do with them.
+Web Agent Markup is a transformation contract embedded in HTML. When a language model presents a page's content to a reader, by changing the page or by producing a summary, an answer or speech, the author's markup says what the model may be given, what may be changed, and what must be carried through exactly or always included. A conforming user agent applies those rules itself, so the author and the reader can rely on them wherever the content appears.
 
 ```html
-<article wam-rewrite="no">            <!-- show this text as written -->
-<div wam-untrusted>                   <!-- comments: not vouched for by the author -->
-<span wam-sensitive>4417 1234 ...</span>   <!-- keep this away from the model -->
-<button wam-act="confirm">Delete account</button>   <!-- ask the user first -->
+<blockquote id="q1" wam-policy-output="exact" wam-policy-requires="q1-who">
+  The funds were misappropriated.
+</blockquote>
+<p id="q1-who" wam-policy-output="exact">
+  So claimed the opposition leader, who provided no evidence.
+</p>
+
+<p wam-intent-importance="critical" wam-policy-output="exact">
+  No finding of wrongdoing has been made.
+</p>
+
+<aside wam-policy-input="none">Editor's note, not for publication.</aside>
 ```
 
-| Signal | Kind | Meaning |
-|---|---|---|
-| `wam-read="no"` | preference | Please do not give this content to a model. |
-| `wam-rewrite="no"` | preference | Please do not alter this content in the page. |
-| `wam-act="confirm"` or `"no"` | preference | Please ask the user before operating this, or do not operate it. |
-| `wam-sensitive` | marker | This is personal or secret data about the user. |
-| `wam-untrusted` | marker | The author does not vouch for this content. |
+In any summary of this page, the quotation appears exactly as written and with its attribution, the disclaimer appears word for word, the editor's note is never given to the model, and the reader can tell the author's words from generated ones.
 
-The signals are cooperative, like `robots.txt`. Assistants that conform honor them by default, and the user can override a preference. They are not access control.
+## The attributes
 
-## Documents
+| Attribute | Purpose |
+|---|---|
+| `wam-policy-input` | Whether a model may be given the content: `all` or `none`. |
+| `wam-policy-output` | What may be changed: `auto`, `exact`, `free`, or grants from `annotate`, `reorder`, `add`, `fill`, `replace`. |
+| `wam-policy-memory` | How long content may be kept for reuse: `none`, `session`, `user`. |
+| `wam-policy-requires` | Other elements that must accompany this one wherever it is used. |
+| `wam-intent-importance` | `critical` makes content required. Other values set priority. |
+| `wam-intent-category` | What kind of content this is, such as `quote` or `disclaimer`. |
+| `wam-intent-description` | The author's description of the content, for the model. |
+| `wam-provenance-source` | Marks content that comes from someone other than the author. |
+| `wam-provenance-citation` | An attribution that travels with the content. |
+| `wam-provenance-operation` | A record of what user agents did to the content. |
+
+Page-wide rules go in the `WAM-Policy` response header and in a linked JSON policy file.
+
+The standard is cooperative, like `robots.txt`, and it trusts the author. It is not access control.
+
+## Repository
 
 - [spec/index.bs](./spec/index.bs): the specification. It is normative.
-- [explainer/index.md](./explainer/index.md): the problem, the design, the reasons for each decision, and what was removed from the earlier draft.
+- [explainer/index.md](./explainer/index.md): the problem, the design and the reasons for each decision.
+- [explainer/use-cases/](./explainer/use-cases/): worked scenarios.
 - [explainer/security-privacy.md](./explainer/security-privacy.md): answers to the W3C security and privacy questionnaire.
+- [examples/](./examples/): example documents and policy files, with the results the spec's algorithms give for them.
+- [schemas/json-schema/policy.json](./schemas/json-schema/policy.json): JSON Schema for policy files.
+- [reference/](./reference/): a reference implementation of the spec's algorithms, with tests.
 
-## Building the spec
+## Building and testing
 
 The spec is written for [Bikeshed](https://speced.github.io/bikeshed/).
 
@@ -37,11 +60,19 @@ bikeshed update
 bikeshed spec spec/index.bs index.html
 ```
 
+The reference implementation needs Node.js 20 or later.
+
+```sh
+cd reference
+npm install
+npm test
+```
+
 ## History
 
-Until November 2026 this repository held a much larger design with policy, intent and provenance namespaces, a JSON global policy, license enforcement and a tool lifecycle based on the Model Context Protocol. That design was withdrawn. Its spec, WebIDL, JSON schema, examples and tests were removed because they no longer describe this proposal. They remain in the git history at commit `e1a0cb2`.
+The first draft, from February 2026, is at commit `e1a0cb2`. This version is rebuilt from it. The explainer lists what changed.
 
-The tutorial website in the `llm-markup-site` repository describes the current design.
+The tutorial website in the `llm-markup-site` repository does not yet describe this version.
 
 ## License
 
