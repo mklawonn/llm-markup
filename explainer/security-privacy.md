@@ -4,7 +4,7 @@ This document answers the questions in the W3C TAG [Self-Review Questionnaire: S
 
 **What information does this feature expose, and for what purposes?**
 
-None to websites. The feature consists of markup and a response header that the site itself writes. An assistant reads them. The spec defines no script interface, and "Exposure to the page" forbids an assistant from telling a page whether signals were honored or overridden.
+None to websites by design. The feature consists of markup and a response header that the site itself writes. An assistant reads them. The spec defines no script interface, and "Exposure to the page" forbids an assistant from reporting to a page whether signals were honored or overridden. A page can still observe the effects of rewrites and actions, as it can without this spec, and can infer an override from an action on an element it marked `wam-act="no"`.
 
 **Do features in your specification expose the minimum amount of information necessary to implement the intended functionality?**
 
@@ -24,11 +24,11 @@ No.
 
 **Do the features in your specification introduce state that persists across browsing sessions?**
 
-The spec requires none. An assistant may store a user's override settings, as it stores any other preference. A record of in-page rewrites is needed only while the rewrite is in effect.
+The spec requires none. An assistant may store a user's override settings, as it stores any other preference. An assistant keeps a record of each in-page rewrite, outside the document, for as long as the rewrite is in effect.
 
 **Do the features in your specification expose information about the underlying platform to origins?**
 
-No. A page cannot use the feature to detect that an assistant is present. In-page rewrites and simulated input can be detected by ordinary means, as they can without this spec.
+No. The feature gives a page no new interface for detecting an assistant. In-page rewrites and simulated input can be detected by ordinary means, as they can without this spec.
 
 **Does this specification allow an origin to send data to the underlying platform?**
 
@@ -60,7 +60,7 @@ A framed document cannot relax a preference that the embedding document set on t
 
 **How do the features in this specification work in the context of a browser's Private Browsing or Incognito mode?**
 
-The same way. The spec requires no storage.
+The same way. Nothing the spec requires needs to persist after the document is closed.
 
 **Does this specification have both "Security Considerations" and "Privacy Considerations" sections?**
 

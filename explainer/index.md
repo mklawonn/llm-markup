@@ -24,7 +24,7 @@ There is no standard way for the author to say any of this to the software. Each
 ## Goals
 
 - Let authors mark parts of a page with a small set of signals that any assistant can read.
-- Define what software that honors the signals has to do, in terms that can be tested from outside.
+- Define what software that honors the signals has to do, in terms that can be tested.
 - Keep the user in charge of their own assistant.
 - Add no new way for a page to influence a model.
 
@@ -48,14 +48,14 @@ Three attributes are **preferences**. They say what the author would like.
 | `wam-rewrite` | `auto`, `no` | `no`: please show this content as I wrote it. |
 | `wam-act` | `auto`, `confirm`, `no` | `confirm`: please have the user confirm before operating this. `no`: please do not operate this. |
 
-`auto` means the author states no preference. It is the value when nothing is specified.
+`auto` means the author states no preference. An element without the attribute inherits the value of its nearest ancestor that has one. When no ancestor and no header sets a preference, the value is `auto`.
 
 Two attributes are **markers**. They describe the content.
 
 | Attribute | Meaning |
 |---|---|
 | `wam-sensitive` | This is personal or secret data about the user. |
-| `wam-untrusted` | I did not write this and I do not vouch for it. |
+| `wam-untrusted` | I do not vouch for this content. |
 
 The `WAM-Signals` response header sets the same signals for a whole document:
 
@@ -72,10 +72,10 @@ WAM-Signals: rewrite=no, act=confirm
     <p>...</p>
   </article>
 
-  <section wam-untrusted>
-    <h2>Reader comments</h2>
+  <h2>Reader comments</h2>
+  <div wam-untrusted>
     <p>...</p>
-  </section>
+  </div>
 
   <p>Account number: <span wam-sensitive>4417 1234 5678 9113</span></p>
 
@@ -87,12 +87,12 @@ WAM-Signals: rewrite=no, act=confirm
 
 | Signal | Behavior by default | Can the user override it |
 |---|---|---|
-| `wam-read="no"` | The content is not given to the model in any form. In screenshots it is obscured. The assistant may be told that something was withheld. | Yes, for one request, one site, or all sites. |
-| `wam-rewrite="no"` | The content is not replaced, removed, reordered or altered in the page. Highlights and dismissible overlays are still allowed. | Yes. |
-| `wam-act="confirm"` | The user confirms each action in a prompt the page cannot touch. | Yes. |
+| `wam-read="no"` | The content is not given to the model in any form. In screenshots it is blanked out. The assistant may be told that something was withheld. | Yes, at whatever scope the assistant offers, such as one request or one origin. |
+| `wam-rewrite="no"` | The content is not replaced, removed, reordered, hidden or altered in the page, and nothing is inserted into it. Highlights, outlines and underlines are still allowed. | Yes. |
+| `wam-act="confirm"` | The user confirms each action in a prompt the page cannot touch. Filling a form field counts as an action. | Yes. |
 | `wam-act="no"` | The assistant does not operate the element. | Yes. |
 | `wam-sensitive` | The content is withheld in the same way as `wam-read="no"`. If the user chooses to share it, it is not kept afterwards and not used for training or memory. | Only for one request, and only after being told the page marks it as sensitive. |
-| `wam-untrusted` | If the content is given to the model, it is labelled as untrusted in a way the content cannot remove or imitate. | Not applicable. The marker restricts nothing by itself. |
+| `wam-untrusted` | If the content is given to the model, it is labelled as untrusted by a means that does not depend on text the content could contain. | Not applicable. The marker restricts nothing by itself. |
 
 Whenever an assistant rewrites anything in a page, with or without a signal present, it shows the user that it did so and lets the user see the original.
 
@@ -157,7 +157,7 @@ The assistant can fill the form. Before it submits, the user sees a prompt from 
 </label>
 ```
 
-The author asks that an assistant not tick the box. The user can tick it, or can tell their assistant to go ahead.
+The author asks that an assistant not tick the box. The user can tick it, or can allow the assistant to do so through the assistant's own controls.
 
 ## Design decisions
 
@@ -165,7 +165,7 @@ The author asks that an assistant not tick the box. The user can tick it, or can
 
 The earlier draft let authors set hard limits on the user's assistant, with editing forbidden unless the author opted in. That would have blocked translation and simplification of content the user can already read, with no way for the user to say otherwise.
 
-In this draft an assistant honors every signal by default and never ships with overrides switched on. The user can override a preference through the assistant's own settings. Page content and model output can never create an override.
+In this draft an assistant honors every signal by default and never ships with overrides switched on. The user can override a preference through the assistant's own settings or prompts. Page content and model output can never create an override. That includes a model's reading of something the user typed in a chat: the decision has to reach the assistant's own code directly, for example through a button.
 
 `wam-sensitive` has a stricter rule because it protects the user: an override is for one request, after the user has been told.
 
@@ -185,7 +185,7 @@ Every signal is a keyword or a boolean. The earlier draft passed author-written 
 
 The nearest ancestor that sets a preference decides it. This is how the HTML `translate` attribute works, and authors already understand it.
 
-The exception covers places where a second party supplies markup. Inside untrusted content, and inside a framed document, a value can only become more restrictive than what was inherited. A comment that carries `wam-read="auto"` cannot undo the page's `wam-read="no"`.
+The exception covers places where a second party supplies markup. Inside untrusted content, an attribute can only make the inherited value more restrictive. A comment that carries `wam-read="auto"` cannot undo the page's `wam-read="no"`. In a framed document, no value is less restrictive than the value on the frame element.
 
 Markers cannot be removed by descendants at all.
 
@@ -197,13 +197,13 @@ A misspelled value such as `wam-read="none"` is treated as `no`. The author clea
 
 The earlier draft wrote provenance attributes into the page and fired events when the assistant changed something. That told every page script that the visitor uses an assistant, and what it did.
 
-In this draft the record of changes stays inside the assistant. The page learns nothing through this specification.
+In this draft the record of changes stays inside the assistant, and the assistant does not report to the page whether signals were honored. A page can still notice the effects of a rewrite or an action, as it can today.
 
 ### No dependency on a model protocol
 
-The earlier draft required the browser to expose a fixed list of Model Context Protocol tools. The interface between a browser and its own model cannot be observed from outside, so it cannot be tested, and nothing about interoperability depends on it.
+The earlier draft required the browser to expose a fixed list of Model Context Protocol tools. Products connect a browser to a model in different ways, and nothing about interoperability between pages and assistants depends on the shape of that connection.
 
-Conformance is defined by outcomes: what is withheld, what is left unchanged, what is confirmed, and what is disclosed. A product can use function calling, MCP or anything else.
+Conformance is defined by outcomes: what is withheld, what is left unchanged, what is confirmed, and what is disclosed. These can be tested by putting a test double in place of the model. A product can use function calling, MCP or anything else.
 
 ### `wam-rewrite` covers the page only
 
@@ -213,7 +213,7 @@ Assistants today mostly answer in a side panel and do not edit the page. A signa
 
 | Removed | Reason | Where the concern is handled now |
 |---|---|---|
-| Model Context Protocol tool list and lifecycle | Internal to each product and not testable. Listing every element inside tool definitions does not scale. | Not specified. |
+| Model Context Protocol tool list and lifecycle | Internal to each product. Listing every element inside tool definitions does not scale. | Not specified. |
 | `wam_invoke`, intent function and workflow, tool schemas | Duplicates WebMCP. | WebMCP. `wam-act` applies to forms that tools submit. |
 | Nine output tokens (`style`, `layout`, `data`, and others) | The review behind this revision found no product that edits pages at that level of detail. One token allowed script insertion. | `wam-rewrite` and `wam-act`. |
 | Input channels (`structure`, `text`, `attributes`, `media`) | Complex, and the two default values in the draft contradicted each other. | `wam-read` and `wam-sensitive`. |
@@ -243,7 +243,8 @@ A W3C working group for the agentic web was being chartered in late 2026, with m
 ## Limits
 
 - Software that does not implement the spec ignores the signals.
-- Obscuring content in screenshots is costly, and it cannot cover text that a page paints from a different element.
+- Blanking out content in screenshots is costly, and it cannot cover text that a page paints from a different element.
+- An assistant that runs model-written script in a page has to treat that as reading, rewriting and acting on the whole page, so any restrictive signal on the page blocks it unless the user overrides.
 - An author can use `wam-read="no"` to keep unfavorable content away from the user's assistant. The spec answers this by letting the assistant say that something was withheld and by letting the user override.
 - The signals cover the document's elements. They do not cover the URL, cookies or network traffic.
 

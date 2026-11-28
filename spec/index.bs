@@ -56,16 +56,16 @@ spec:dom; type:dfn; for:/; text:shadow root
 
 Browsers, browser extensions and automation tools now connect language models to web pages. The model reads the page, and in some products it also changes what the user sees or operates the page's controls. A page author has no standard way to say anything to that software about the page.
 
-This specification gives authors five signals. Three are <dfn lt="preference">preferences</dfn>, which say what the author would like:
+This specification gives authors five [=signals=]. Three are [=preferences=], which say what the author would like:
 
 * <{html-global/wam-read}>: whether an assistant may read a part of the page.
 * <{html-global/wam-rewrite}>: whether an assistant may rewrite a part of the page in place.
 * <{html-global/wam-act}>: whether an assistant may operate a control, and whether the user should confirm first.
 
-Two are <dfn lt="marker">markers</dfn>, which describe the content:
+Two are [=markers=], which describe the content:
 
 * <{html-global/wam-sensitive}>: the content is personal or secret data about the user.
-* <{html-global/wam-untrusted}>: the author did not write the content and does not vouch for it.
+* <{html-global/wam-untrusted}>: the author does not vouch for the content.
 
 <div class="example" id="example-intro">
 ```html
@@ -75,10 +75,10 @@ Two are <dfn lt="marker">markers</dfn>, which describe the content:
     <p>...</p>
   </article>
 
-  <section wam-untrusted>
-    <h2>Reader comments</h2>
+  <h2>Reader comments</h2>
+  <div wam-untrusted>
     <p>...</p>
-  </section>
+  </div>
 
   <p>Account number: <span wam-sensitive>4417 1234 5678 9113</span></p>
 
@@ -107,7 +107,7 @@ This specification defines two conformance classes:
 :: A document conforms if it uses the attributes in [[#signals]] with the values defined there. [[#authors]] gives further guidance for authors.
 
 : Assistant hosts
-:: An [=assistant host=] conforms if it meets every requirement in [[#effective-values]] and [[#host-requirements]].
+:: An [=assistant host=] conforms if it meets every requirement in [[#signals]], [[#effective-values]] and [[#host-requirements]].
 
 Models are not a conformance class. No requirement in this specification can be met by instructing a model.
 
@@ -115,7 +115,13 @@ Sections marked non-normative, examples and notes are not normative.
 
 # Terminology # {#terminology}
 
-This specification uses [=shadow root=], [=DocumentFragment/host=], [=node document=] and [=tree/parent=] as defined in [[!DOM]], and [=node navigable=] and [=navigable/container=] as defined in [[!HTML]].
+This specification uses [=DocumentFragment/host=], [=node document=] and [=tree/parent=] as defined in [[!DOM]], and [=node navigable=] and [=navigable/container=] as defined in [[!HTML]].
+
+A <dfn>signal</dfn> is a [=preference=] or a [=marker=].
+
+A <dfn>preference</dfn> is one of `wam-read`, `wam-rewrite` and `wam-act`. A preference says what the author would like. Its value is a keyword, set by the attribute of the same name or by the [:WAM-Signals:] header field.
+
+A <dfn>marker</dfn> is one of `wam-sensitive` and `wam-untrusted`. A marker describes content. It is either present or absent.
 
 A <dfn>model</dfn> is a machine-learned system that produces output, such as text or a description of an operation to carry out, from input it is given.
 
@@ -131,7 +137,7 @@ The author is the party responsible for the document.
 
 The <dfn>own content</dfn> of a node is:
 
-* for a text node, its data;
+* for a text node, comment or other character data node, its data;
 * for an element, all of the following:
     * the values of its attributes;
     * if it is a form control, its current value, checkedness and selectedness;
@@ -141,16 +147,32 @@ The <dfn>own content</dfn> of a node is:
 
 The own content of an element does not include the own content of its child nodes. Each node is evaluated separately.
 
-Anything a host computes from a node's own content, such as an accessible name, is treated as part of that node's own content, even when it is attached to a different node.
+Data that a host computes from the own content of one or more nodes, such as an accessible name, is treated as part of the own content of every node it was computed from. It is withheld if the content of any of those nodes is withheld, and it is untrusted if any of those nodes is untrusted.
 
-An <dfn>in-page rewrite</dfn> is a change to a document or to how it is rendered, specified by the output of a [=model=], that replaces, removes, reorders or otherwise alters the [=own content=] of a node as presented to the user.
+An <dfn>assistant action</dfn> is an operation on an element, specified by the output of a [=model=], in which the host does any of the following:
+
+* activates the element;
+* changes the value, checkedness or selectedness of a form control;
+* submits a form, including through a tool that the page declared in markup for that form (for example with [[WEBMCP]]), in which case the action is on the <{form}> element;
+* simulates pointer or keyboard input directed at the element.
+
+The following are not assistant actions:
+
+* Scrolling an element into view, and moving focus to it.
+* Invoking a tool that a page registered through script. The page's own code decides what such a tool does.
+
+An <dfn>in-page rewrite</dfn> is a change to a document or to how it is rendered, specified by the output of a [=model=], that does any of the following:
+
+* alters the [=own content=] of a node as presented to the user, including by hiding it;
+* inserts a node, removes a node, or changes the order of an element's children.
 
 The following are not in-page rewrites:
 
-* Decoration that the host draws and that leaves the content present, in place and legible, such as a highlight, an outline, or an overlay the user can dismiss.
+* An [=assistant action=]. Changing the value of a form control is governed by `wam-act` and not by `wam-rewrite`.
+* Decoration that the host draws and that leaves the content present, in place and legible, such as a highlight, an outline or an underline.
 * Anything the host shows outside the document's rendering area, such as a summary in a side panel.
 
-An <dfn>assistant action</dfn> is an operation on an element, specified by the output of a [=model=], in which the host activates the element, changes the value, checkedness or selectedness of a form control, submits a form, or simulates pointer or keyboard input directed at the element. Submitting a form through a tool that the page declared for that form (for example with [[WEBMCP]]) is an assistant action on the <{form}> element. Scrolling an element into view and moving focus to it are not assistant actions.
+A <dfn>request</dfn> is one instruction that the [=user=] gives the [=assistant=], together with the work the assistant does to carry it out.
 
 # Signals # {#signals}
 
@@ -194,7 +216,7 @@ The <dfn element-attr for="html-global">wam-act</dfn> attribute is an enumerated
 
 ## Keyword parsing ## {#keyword-parsing}
 
-For <{html-global/wam-read}>, <{html-global/wam-rewrite}> and <{html-global/wam-act}>:
+A host MUST interpret <{html-global/wam-read}>, <{html-global/wam-rewrite}> and <{html-global/wam-act}> as follows:
 
 * Keywords are matched [=ASCII case-insensitive|ASCII case-insensitively=].
 * If the attribute is absent, the element has no value of its own for that preference and inherits one as described in [[#effective-values]].
@@ -206,13 +228,15 @@ Note: An unrecognized value is treated as `no` so that a misspelling, or a keywo
 
 The <dfn element-attr for="html-global">wam-sensitive</dfn> attribute is a boolean attribute. When present, it states that the element and its descendants hold personal or secret data about the user, such as account numbers, one-time codes, health records or private messages.
 
-The attribute's value is ignored. A descendant cannot remove the marker.
+A host MUST ignore the attribute's value. A descendant cannot remove the marker.
 
 ## The `wam-untrusted` attribute ## {#attr-untrusted}
 
-The <dfn element-attr for="html-global">wam-untrusted</dfn> attribute is a boolean attribute. When present, it states that the author did not write the element's descendants and does not vouch for them. Examples are comments, reviews, messages from other people, and embedded third-party content.
+The <dfn element-attr for="html-global">wam-untrusted</dfn> attribute is a boolean attribute. When present, it states that the author does not vouch for the element's content or for its descendants. Examples are comments, reviews, messages from other people, and embedded third-party content.
 
-The attribute's value is ignored by this specification. A descendant cannot remove the marker.
+A host MUST ignore the attribute's value. A descendant cannot remove the marker.
+
+Note: Authors place the attribute on an element that wraps the content. The marker covers that element as well as its descendants, so that it also works on an element with no children, such as an <{img}> that shows an uploaded picture. The wrapping element's own `wam-*` attributes are still processed in full, as [[#marker-values]] explains.
 
 There is no way to mark content as trusted. The absence of the attribute says nothing about the content.
 
@@ -236,14 +260,16 @@ WAM-Signals: rewrite=no, act=confirm, untrusted
 ```
 </div>
 
-A host processes the field as follows:
+A host MUST process the field as follows:
 
 * If the field value cannot be parsed as a Dictionary, the host ignores the field.
 * The host ignores keys not listed in the table, and ignores parameters.
-* If the value of `read`, `rewrite` or `act` is not one of the listed Tokens, the value for that key is `no`.
+* If the value of `read`, `rewrite` or `act` is not one of the listed Tokens, the value for that key is `no`. Tokens are compared case-sensitively, as [[!RFC9651]] defines them, so `read=Auto` gives `no`.
 * If the value of `sensitive` or `untrusted` is anything other than Boolean true, the host ignores that key.
 
-Note: Signals for a whole document can also be given in markup by placing the attributes on the root element. The header field serves authors who set signals at the server or CDN, and it is the only way to mark a whole document as untrusted from outside the document.
+Note: Signals for a whole document can also be given in markup by placing the attributes on the root element. The header field serves authors who set signals at the server or CDN. It also lets a server mark a whole document as untrusted without changing the document.
+
+Note: A host that attaches to a document after it has loaded, such as a browser extension or an automation tool, needs to obtain the field's value from the browser's record of the response.
 
 # Effective values # {#effective-values}
 
@@ -253,17 +279,19 @@ For `wam-read` and `wam-rewrite`, `no` is more restrictive than `auto`.
 
 For `wam-act`, `no` is more restrictive than `confirm`, and `confirm` is more restrictive than `auto`.
 
-The <dfn>more restrictive</dfn> of two keywords is the one that is more restrictive in this order, or either one if they are the same.
+The <dfn>more restrictive</dfn> of two keywords is the one that is more restrictive in this order, or either one if they are the same. The <dfn>most restrictive</dfn> of several keywords is the one that none of the others is more restrictive than.
 
 ## Signal parent ## {#signal-parent-section}
 
 The <dfn>signal parent</dfn> of a node is:
 
 1. the node's [=tree/parent=], if that parent is an element;
-2. otherwise the [=DocumentFragment/host=] of the node's parent, if that parent is a [=shadow root=];
+2. otherwise the [=DocumentFragment/host=] of the node's parent, if that parent is a {{DocumentFragment}} whose host is non-null;
 3. otherwise null.
 
-Note: A node in a shadow tree inherits from the shadow host. A node slotted into a shadow tree inherits from its parent in the light tree and not from the slot, because the page author wrote it.
+The <dfn>signal root</dfn> of a node is the node itself if its [=signal parent=] is null, and otherwise the signal root of its signal parent.
+
+Note: A node in a shadow tree inherits from the shadow host, and the contents of a <{template}> element inherit from that element, because in both cases the {{DocumentFragment}}'s host is that element. A node slotted into a shadow tree inherits from its parent in the light tree and not from the slot, because the page author wrote it.
 
 ## Documents ## {#document-values}
 
@@ -293,7 +321,9 @@ A node is an <dfn>untrusted node</dfn> if any of the following is true:
 
 A node is <dfn>within untrusted content</dfn> if its [=signal parent=] is an [=untrusted node=], or if its signal parent is null and its [=node document=] is an [=untrusted document=].
 
-Note: The element that carries `wam-untrusted` is an untrusted node, but it is not within untrusted content unless one of its ancestors is untrusted. The author wrote that element's own attributes, so they are honored in full.
+<dfn>Sensitive content</dfn> is the [=own content=] of [=sensitive nodes=]. <dfn>Untrusted content</dfn> is the [=own content=] of [=untrusted nodes=].
+
+Note: The element that carries `wam-untrusted` is an untrusted node, so its own content is untrusted content. It is not [=within untrusted content=] unless one of its ancestors is untrusted. That second term is used only in [[#preference-values]], where it decides whether an element's preference attributes can relax an inherited value. The author wrote the carrying element's attributes, so its preference attributes take full effect.
 
 ## Preferences ## {#preference-values}
 
@@ -301,7 +331,7 @@ Note: The element that carries `wam-untrusted` is an untrusted node, but it is n
 To determine the <dfn>in-document preference</dfn> of a node |node| for a preference |P|:
 
 1. Let |parent| be the [=signal parent=] of |node|.
-2. If |parent| is non-null, let |inherited| be the [=in-document preference=] of |parent| for |P|. Otherwise let |inherited| be the [=initial value=] of |node|'s [=node document=] for |P|.
+2. If |parent| is non-null, let |inherited| be the [=in-document preference=] of |parent| for |P|. Otherwise let |inherited| be the [=initial value=] of |node|'s [=node document=] for |P|, where |node| is in this case its own [=signal root=].
 3. If |node| is not an element, or does not have the attribute for |P|, return |inherited|.
 4. Let |own| be the keyword the attribute's value represents, as determined by [[#keyword-parsing]].
 5. If |node| is [=within untrusted content=], return the [=more restrictive=] of |inherited| and |own|.
@@ -313,7 +343,7 @@ To determine the <dfn>in-document preference</dfn> of a node |node| for a prefer
 To determine the <dfn>effective preference</dfn> of a node |node| for a preference |P|:
 
 1. Let |value| be the [=in-document preference=] of |node| for |P|.
-2. Let |container| be the [=container element=] of |node|'s [=node document=].
+2. Let |container| be the [=container element=] of the [=node document=] of |node|'s [=signal root=].
 3. If |container| is non-null, return the [=more restrictive=] of |value| and the [=effective preference=] of |container| for |P|.
 4. Return |value|.
 
@@ -321,7 +351,7 @@ To determine the <dfn>effective preference</dfn> of a node |node| for a preferen
 
 The terms <dfn>effective read value</dfn>, <dfn>effective rewrite value</dfn> and <dfn>effective act value</dfn> mean the [=effective preference=] of a node for `wam-read`, `wam-rewrite` and `wam-act`.
 
-Note: Within one document, the nearest ancestor that sets a preference decides it, as with the HTML `translate` attribute. Inside untrusted content, and across a frame boundary, a value can only become more restrictive.
+Note: Within one document, the nearest ancestor that sets a preference decides it, as with the HTML `translate` attribute. Inside untrusted content, an attribute can only make the inherited value more restrictive. In a framed document, no value is less restrictive than the value of the frame element.
 
 <div class="example" id="example-nearest">
 ```html
@@ -362,17 +392,19 @@ The framed document contains:
 <button id="e" wam-act="no">Reset poll</button>
 ```
 
-The effective act value of `#d` is `confirm`. The effective act value of `#e` is `no`.
+Neither document has a [:WAM-Signals:] header field, and the embedding document is not framed. The effective act value of `#d` is `confirm`. The effective act value of `#e` is `no`.
 </div>
 
 ## Time of evaluation ## {#timing}
 
 Attributes can change while a document is open. A host MUST determine [=effective preferences=] and markers from the state of the document at these times:
 
-* for [=model input=], when the host collects the content;
+* for [=model input=], when the host collects the content from the document;
 * for an [=in-page rewrite=] or an [=assistant action=], immediately before the host carries it out.
 
-If the result differs from what it was when the model produced its output, the later result applies.
+For a rewrite or an action, if the result differs from what it was when the model produced its output, the later result applies.
+
+Content that a host collected earlier is governed by the state of the document at the time it was collected. A host MAY keep using it after the signals change. A rewrite that a host carried out earlier MAY remain in place after the signals change, and the disclosure requirements in [[#req-rewrite]] continue to apply to it.
 
 # Requirements on assistant hosts # {#host-requirements}
 
@@ -380,37 +412,49 @@ If the result differs from what it was when the model produced its output, the l
 
 A host MUST apply the requirements of this section in its own code, before content reaches a model and before a rewrite or action is carried out. Giving a model content together with an instruction to disregard it does not satisfy a requirement to withhold that content.
 
-A host MUST NOT treat any signal as a reason to do something it would not do without the signal. In particular, `auto` is not permission. A host MUST NOT skip a confirmation, a permission check or any other safeguard because a preference is `auto` or because a marker is absent.
+A host MUST NOT treat any signal as a reason to be less careful than it would be without the signal. In particular, `auto` is not permission. A host MUST NOT read content, carry out a rewrite or an action, or skip a confirmation, a permission check or any other safeguard because a preference is `auto` or because a marker is absent.
 
 A host's default configuration MUST honor every signal. The only way a host may disregard a signal is a [=user override=].
 
+A [=user override=] lifts only the following requirements, and only for the cases it covers:
+
+* the two withholding requirements at the start of [[#req-read]];
+* the first requirement of [[#req-rewrite]];
+* the first two requirements of [[#req-act]];
+* the first requirement of [[#req-sensitive]].
+
+Every other requirement applies whether or not a user override is in effect.
+
 A host MUST NOT change what a document exposes to assistive technology through platform accessibility APIs because of any signal.
 
-The requirements in this section that refer to a user override apply when no user override covers the case.
+Script that a model supplies and a host runs in a document can read, rewrite and operate any part of that document. A host MUST treat running such script as giving the model the [=own content=] of every node in the document, as an [=in-page rewrite=] of every node, and as an [=assistant action=] on every element, and MUST apply the requirements of this section accordingly.
 
 ## Reading ## {#req-read}
 
 A host MUST NOT include in [=model input=] the [=own content=] of a node whose [=effective read value=] is `no`.
 
-In an image of rendered content, the host MUST obscure the pixels painted for that content so that the content cannot be recovered from the image.
+In an image of rendered content, the host MUST replace the pixels painted for that content with pixels that do not depend on the content.
 
-For an element whose own content is withheld, a host MAY include in model input the fact that an element is present, its local name, its role, its position and size, and the fact that its content was withheld at the author's request.
+For an element whose own content is withheld, a host MAY include in model input the following and nothing else that derives from the element's own content: the fact that an element is present, its local name, its computed role, its position and size, and the fact that its content was withheld at the author's request. This permission applies even though the role can derive from attribute values.
 
 A host SHOULD make it possible for the user to learn that content was withheld from the assistant.
 
-Note: Content the host collected before a node's effective read value became `no` is not covered by this requirement.
+Note: A descendant can have a different effective read value from its ancestor. Each node's own content is included or withheld according to that node's value.
 
 ## Rewriting ## {#req-rewrite}
 
-A host MUST NOT carry out an [=in-page rewrite=] of the [=own content=] of a node whose [=effective rewrite value=] is `no`.
+A host MUST NOT carry out an [=in-page rewrite=] that does either of the following:
 
-Whenever a host carries out an in-page rewrite of any content, whatever the effective rewrite value, the host MUST do all of the following:
+* alters the [=own content=] of a node whose [=effective rewrite value=] is `no`;
+* inserts a child into, removes a child from, or changes the order of the children of an element whose effective rewrite value is `no`.
 
-1. While the rewrite is in effect, show the user an indication that the assistant changed content on the page.
+Whenever a host carries out an in-page rewrite, whatever the effective rewrite values involved, the host MUST do all of the following for as long as the rewrite is in effect:
+
+1. Show the user an indication that the assistant changed content on the page.
 2. Be able to show the user which content was changed.
 3. Give the user a way to see or restore the original content.
 
-The host keeps whatever record it needs for this in its own storage. [[#req-exposure]] limits what the host may reveal to the page.
+The host keeps whatever record it needs for this outside the document. [[#req-exposure]] limits what the host may reveal to the page.
 
 ## Acting ## {#req-act}
 
@@ -420,12 +464,15 @@ A host MUST NOT carry out an assistant action on an element whose effective act 
 
 * The host MUST present the request for confirmation in user interface that the document cannot script, restyle or draw over.
 * The request MUST identify the action, the element in terms the user can recognize, and the origin of the element's document.
-* A confirmation covers one action. A host MAY offer the user an option to confirm further actions in advance. Such an option applies only if the user explicitly selects it.
+* A confirmation covers one action. An option to confirm further actions in advance is a [=user override=] of `confirm`, and [[#req-override]] applies to it.
 * Output of a model and content of a document are never a confirmation.
 
-If HTML defines that an assistant action on one element activates, changes or submits another element, the host MUST apply the most restrictive of the effective act values of all the elements involved. Examples are activating a <{label}>, which activates its labeled control, and pressing Enter in a text field, which submits the form through its default button.
+In the two requirements above, the effective act value that applies to an assistant action is the [=most restrictive=] of the [=effective act values=] of the action's <dfn>affected elements</dfn>. These are the element the action is on, together with the following and no others:
 
-When an assistant action submits a form without activating a particular submit button, the elements involved are the <{form}> element and every submit button of that form.
+* if the element is a <{label}>, its labeled control;
+* if the action submits a form by activating a submit button, the <{form}> element;
+* if the action submits a form by implicit submission, such as pressing Enter in a text field, the <{form}> element and its default button, if any;
+* if the action submits a form in any other way, such as through a tool the page declared for the form, the <{form}> element and every submit button of that form.
 
 <div class="example" id="example-form">
 ```html
@@ -435,26 +482,26 @@ When an assistant action submits a form without activating a particular submit b
 </form>
 ```
 
-The effective act value of `#amount` is `auto`, so the host can set its value. The effective act value of `#send` is `confirm`. Pressing Enter in `#amount` would submit the form through `#send`, so the host needs the user's confirmation first. The same is true if the host submits the form through a tool the page declared.
+The effective act value of `#amount` is `auto`, so the host can set its value. The effective act value of `#send` is `confirm`. Pressing Enter in `#amount` would submit the form through `#send`. The [=affected elements=] of that action are `#amount`, the form and `#send`, and the most restrictive of their values is `confirm`, so the host needs the user's confirmation first. The same is true if the host submits the form through a tool the page declared.
 </div>
 
 ## Sensitive content ## {#req-sensitive}
 
-A host MUST treat the [=own content=] of a [=sensitive node=] as it treats content whose effective read value is `no` under [[#req-read]], whatever the node's effective read value is.
+A host MUST treat [=sensitive content=] as it treats content whose effective read value is `no` under [[#req-read]], whatever the node's effective read value is.
 
 When a [=user override=] causes a host to include sensitive content in model input, the host:
 
-* MUST NOT keep the content after the user's request is complete;
+* MUST NOT keep the content after the [=request=] is complete;
 * MUST NOT use the content to train a model or to build a stored profile or memory of the user;
-* MUST apply the same limits to any service it sends the content to.
+* MUST NOT send the content to a service unless that service is bound to the same two limits.
 
 Note: The marker does not restrict assistant actions. A host can fill a sensitive field from its own store, such as a password manager, without the value passing through a model.
 
 ## Untrusted content ## {#req-untrusted}
 
-When a host includes the [=own content=] of an [=untrusted node=] in [=model input=], the host MUST identify that content to the model as untrusted. The identification MUST be made in a way that the content itself cannot remove, close or imitate.
+When a host includes [=untrusted content=] in [=model input=], the host MUST identify that content to the model as untrusted. The identification MUST NOT depend on delimiters or other text that the content itself could contain.
 
-In an image of rendered content, the host MUST either obscure the pixels painted for untrusted content or tell the model which regions of the image are untrusted.
+In an image of rendered content, the host MUST either replace the pixels painted for untrusted content, as in [[#req-read]], or tell the model which regions of the image are untrusted.
 
 A host MUST NOT treat the absence of the marker as a statement that content is trustworthy.
 
@@ -466,15 +513,16 @@ Note: What a host and a model do with content identified as untrusted is outside
 
 A <dfn>user override</dfn> is a decision by the [=user=], made through the host's own user interface or settings, that the host disregard a [=preference=] or the <{html-global/wam-sensitive}> marker.
 
-A host MUST accept a user override only from the user. Content of a document and output of a model MUST NOT create, widen or imply a user override. A host MUST NOT ship with any user override already in effect.
+A host MUST accept a user override only from the user. Content of a document and output of a model MUST NOT create, widen or imply a user override. A decision that reaches the host only as a model's interpretation of what the user typed or said is output of a model, and is not a user override. A host MUST NOT ship with any user override already in effect.
 
-For the `wam-read`, `wam-rewrite` and `wam-act` preferences, a host MAY offer overrides that apply to a single request, to a site, or to all sites.
+For the `wam-read`, `wam-rewrite` and `wam-act` preferences, a host MAY offer overrides of any scope, such as a single [=request=], one origin, or all documents.
 
-For sensitive content, a user override MUST be specific:
+For [=sensitive content=], a user override MUST be specific:
 
-* The host MUST tell the user that the page marks the content as sensitive before the user decides.
-* The override applies to one request.
+* Before the user decides, the host MUST tell the user that the page marks content as sensitive and identify which content the override would cover.
+* The override covers that content only, for one [=request=].
 * An override of the `wam-read` preference does not also override the sensitive marker.
+* An override for sensitive content also overrides `wam-read` for the same content.
 
 The `wam-untrusted` [=marker=] describes content and restricts nothing by itself, so there is nothing to override. A user override never changes which nodes are [=untrusted nodes=].
 
@@ -482,7 +530,9 @@ The `wam-untrusted` [=marker=] describes content and restricts nothing by itself
 
 This specification defines no script interface.
 
-A host MUST NOT give a document, by events, attributes, script-visible state or network requests, any information about whether signals were evaluated, honored or overridden, or about whether an assistant is in use. This does not cover what a rewrite or an action unavoidably reveals, such as a changed text node or an input event.
+A host MUST NOT fire events, set attributes or other script-visible state, or make network requests in order to tell a document whether signals were evaluated, honored or overridden.
+
+Note: Nothing in this specification requires a host to reveal that an assistant is in use. A document can still observe the effects of a rewrite or an action, such as a changed text node or an input event, as it can without this specification. A document that sees an action on an element it marked `wam-act="no"` can conclude that a user override was in effect.
 
 # Guidance for authors # {#authors}
 
@@ -513,6 +563,8 @@ A host MUST NOT give a document, by events, attributes, script-visible state or 
 
 **Frames.** A framed document cannot relax what the embedding document set on the frame. Restrictive signals that a framed document sets apply only inside that frame.
 
+**Model-supplied script.** Script that a model writes and a host runs in a page could bypass every signal. [[#general]] treats running such script as reading, rewriting and acting on the whole document.
+
 **Limits of withholding.** Obscuring pixels is reliable only for content painted by the node it belongs to. Text that a page also draws into a canvas elsewhere, or copies into another element, is content of that other node. Signals cover nodes of the document only. They do not cover the URL, cookies, storage or network traffic.
 
 # Privacy considerations # {#privacy}
@@ -521,7 +573,7 @@ A host MUST NOT give a document, by events, attributes, script-visible state or 
 
 The signals are markup and a response header. They give the page no information about the user.
 
-[[#req-exposure]] prevents a page from using this specification to detect that a visitor uses an assistant or has overridden a preference. Rewrites and actions can still be detected by ordinary means, as they can today.
+[[#req-exposure]] forbids a host from reporting to a page whether signals were honored or overridden. Rewrites and actions can still be detected by ordinary means, as they can today, and a page can infer an override from an action on an element it marked `wam-act="no"`.
 
 The `wam-sensitive` marker tells any software with access to the document where the author believes sensitive data is. Such software can already read the whole document.
 
@@ -557,7 +609,7 @@ Issue: Obscuring pixels in screenshots is costly for hosts that work mainly from
 
 Issue: Machine translation is already governed by the HTML `translate` attribute. Whether translation performed by a generative model counts as an in-page rewrite when `translate` permits it needs a decision.
 
-Issue: It is not settled whether the header field is needed in addition to attributes on the root element.
+Issue: It is not settled whether the header field is needed in addition to attributes on the root element. Hosts that attach to a document after it has loaded cannot always obtain response header fields.
 
 Issue: There are no tests and no implementation. A reference implementation of [[#effective-values]] and a browser extension that applies [[#host-requirements]] to an existing agent are the proposed first steps.
 

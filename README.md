@@ -6,7 +6,7 @@ Web Agent Markup lets a page author tell AI assistants how the author would like
 
 ```html
 <article wam-rewrite="no">            <!-- show this text as written -->
-<section wam-untrusted>               <!-- comments: not the author's words -->
+<div wam-untrusted>                   <!-- comments: not vouched for by the author -->
 <span wam-sensitive>4417 1234 ...</span>   <!-- keep this away from the model -->
 <button wam-act="confirm">Delete account</button>   <!-- ask the user first -->
 ```
@@ -17,7 +17,7 @@ Web Agent Markup lets a page author tell AI assistants how the author would like
 | `wam-rewrite="no"` | preference | Please do not alter this content in the page. |
 | `wam-act="confirm"` or `"no"` | preference | Please ask the user before operating this, or do not operate it. |
 | `wam-sensitive` | marker | This is personal or secret data about the user. |
-| `wam-untrusted` | marker | The author did not write this content and does not vouch for it. |
+| `wam-untrusted` | marker | The author does not vouch for this content. |
 
 The signals are cooperative, like `robots.txt`. Assistants that conform honor them by default, and the user can override a preference. They are not access control.
 
