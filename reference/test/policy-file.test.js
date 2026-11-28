@@ -138,6 +138,7 @@ describe('combining sources', () => {
     assert.equal(src('report-only', [P('{')]).reportOnly, false, 'an unusable file does not turn it on');
     assert.equal(combineSources([P({ 'report-only': true })]).reportOnly, true);
     assert.equal(combineSources([]).reportOnly, false, 'no source: off');
+    assert.equal(combineSources([parseWamPolicyHeader('report-only=?1, ((('), P({ 'report-only': true })]).reportOnly, false, 'unparseable header does not turn it on');
   });
   test('as a page default a list of grants is derived-replaceable; only exact makes the default exact', () => {
     const f = P({ defaults: { 'wam-policy-output': 'annotate add' } });

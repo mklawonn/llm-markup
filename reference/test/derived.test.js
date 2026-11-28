@@ -154,15 +154,13 @@ describe('obligation 2: exact units are not cut', () => {
   });
   test('required element inside an exact unit may be included alone', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="r" wam-intent-importance="critical">crit</p><p id="o">other</p></div><p id="f">free</p></section>');
-    // only #f is given; the critical element is carried because its scope is used. Obligation 1 applies to it in turn,
-    // so its exact unit (the div) must be included, not just the element (README: ob 1 versus ob 2 "required")
-    assert.deepEqual(summary(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'r'))])), [[1, 'not-included', 'u']]);
-    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'u'))]).violations, []);
+    // only #f is given; the critical element is carried because its scope is used. Carrying does not trigger
+    // obligation 1, so the element alone is enough and the whole unit is not forced.
+    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'r'))]).violations, []);
   });
   test('element carried because of a requires attribute may be included alone', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="c">comp</p></div><p id="f" wam-policy-requires="c">free</p></section>');
-    assert.deepEqual(summary(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'c'))])), [[1, 'not-included', 'u']]);
-    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'u'))]).violations, []);
+    assert.deepEqual(checkObligations(d, given(d, 'f'), [gen($(d, 'f')), inc($(d, 'c'))]).violations, []);
   });
   test('a cut is not excused when nothing requires the element', () => {
     const d = load('<section><div id="u" wam-policy-output="exact"><p id="c">comp</p></div><p id="f">free</p></section>');
@@ -542,11 +540,15 @@ describe('revised terms: metadata, given in full, third-party content', () => {
     const r = requiredCarried(d, givenNodesOf([$(d, 'c')]));
     assert.deepEqual(r.unmet.map((x) => [x.obligation, x.reason, x.element.id]), [[1, 'withheld', 'u']]);
   });
-  test('obligation 1 also covers the exact unit of a carried element', () => {
+  test('carrying an element does not trigger obligation 1 for its exact unit', () => {
     const d = load('<section><p id="f">free</p><div id="u" wam-policy-output="exact"><p id="r" wam-intent-importance="critical">r</p></div></section>');
     const r = requiredCarried(d, givenNodesOf([$(d, 'f')]));
-    assert.deepEqual([...r.elements.keys()].map((e) => e.id).sort(), ['r', 'u']);
-    assert.deepEqual(r.elements.get($(d, 'u')).map((x) => x.obligation), [1]);
+    assert.deepEqual([...r.elements.keys()].map((e) => e.id), ['r']);
+  });
+  test('given in full ignores nodes in template contents', () => {
+    const d = load('<div id="a"><template><p id="t">x</p></template><p id="v">y</p></div>');
+    const g = new Set([$(d, 'v'), $(d, 'v').firstChild, $(d, 'a')]);
+    assert.equal(isGivenInFull($(d, 'a'), g), true);
   });
   test('obligation 7 uses third-party content: includes framed content under a third-party container; within-third-party stays same-document', () => {
     const d = load('<iframe id="f" wam-provenance-source="https://x.example/"></iframe>');

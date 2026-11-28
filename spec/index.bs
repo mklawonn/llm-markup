@@ -777,7 +777,7 @@ When a [=derived output=] is produced as markup, the user agent MUST enclose eac
 * `wam-provenance-operation`, set to any entries the included element already had, followed by the entry `include`;
 * `wam-policy-output` and `wam-policy-memory`, set to values that represent the included element's effective policy;
 * `wam-intent-importance="critical"`, if the included element is [=required=];
-* an `id` that is unique in the output, and a `wam-policy-requires` attribute naming the `id` of the enclosing element of each element that obligation 4 or 5 requires to be carried when the included element is used, whatever other reason that element is also carried for.
+* an `id` that differs from every other ID in the output, including IDs inside inclusions, and a `wam-policy-requires` attribute naming the `id` of the enclosing element of each element that obligation 4 or 5 requires to be carried when the included element is used, whatever other reason that element is also carried for.
 
 Attributes defined in [[#attributes]] on elements inside the inclusion are kept as they were.
 

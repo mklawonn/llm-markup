@@ -40,9 +40,16 @@ export function givenNodesOf(elements) {
   return out;
 }
 
-/** An element is given in full if every non-withheld node in its signal subtree that has own content is given. */
+/** Is the node in the contents of a <template> element (a non-shadow DocumentFragment is its root)? */
+function inTemplateContents(node) {
+  let n = node;
+  while (n.parentNode) n = n.parentNode;
+  return n.nodeType === 11 && !n.host;
+}
+
+/** An element is given in full if every non-withheld node in its signal subtree that has own content, outside template contents, is given. */
 export function isGivenInFull(el, given) {
-  return subtreeNodes(el).every((n) => isWithheld(n) || !hasOwnContent(n) || given.has(n));
+  return subtreeNodes(el).every((n) => isWithheld(n) || !hasOwnContent(n) || inTemplateContents(n) || given.has(n));
 }
 export const isGivenElement = isGivenInFull;
 
@@ -128,11 +135,9 @@ export function requiredCarried(document, given, opts = {}) {
 
   do {
     changed = false;
-    // Obligation 1, for nodes given and, in turn, for nodes of elements that must be carried:
-    // the exact unit of an exact node, or one of its signal ancestors, is an exact inclusion.
-    const nodes = new Set(ownGiven(givenSet));
-    for (const el of elements.keys()) for (const n of subtreeNodes(el)) if (hasOwnContent(n)) nodes.add(n);
-    for (const n of nodes) {
+    // Obligation 1, for nodes given (carrying an element does not give it to the model, so it does not
+    // trigger obligation 1): the exact unit of an exact node, or one of its signal ancestors, is an exact inclusion.
+    for (const n of ownGiven(givenSet)) {
       if (n.nodeType === 9 || n.nodeType === 11 || isWithheld(n) || !isExact(n)) continue;
       const u = exactUnit(n);
       if (!u) addUnmet({ obligation: 1, reason: 'no-exact-unit', element: n, via: null });

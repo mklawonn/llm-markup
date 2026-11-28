@@ -144,7 +144,7 @@ test('example-derived', () => {
   assert.deepEqual([...req.elements.keys()].map((e) => e.id).sort(), ['disclaimer', 'q1', 'q1-who']);
   assert.deepEqual([...req.exactOnly].map((e) => e.id).sort(), ['disclaimer', 'q1', 'q1-who']);
   assert.deepEqual(req.elements.get($(doc, 'q1')).map((x) => x.obligation), [1]);
-  assert.deepEqual(req.elements.get($(doc, 'disclaimer')).map((x) => x.obligation).sort(), [1, 3]);
+  assert.deepEqual(req.elements.get($(doc, 'disclaimer')).map((x) => x.obligation), [3]);
   assert.deepEqual(req.elements.get($(doc, 'q1-who')).map((x) => x.obligation).sort(), [1, 4]);
   assert.equal(req.unmet.length, 0);
   assert.equal(isWithheld($(doc, 'note')), true);
