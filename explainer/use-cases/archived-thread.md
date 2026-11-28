@@ -1,49 +1,31 @@
-# Use Case: The Archived Thread (Conflict Resolution)
+# Use Case: The Archived Thread
 
 ## Scenario
-A popular online forum uses LLM-Markup to allow users to edit their own comments. Each comment is tagged with `wam-intent-category="user-content"`.
-The forum also has an "Archive" feature. When a thread is locked due to inactivity or moderation, the entire thread is tagged (at the container level) with `wam-intent-category="archived"`.
+A forum lets readers fix typos in their own comments. Each comment is marked `wam-intent-category="user-content"`. When a thread is locked, the forum marks the whole thread `wam-intent-category="archived"`. Rewriting a comment in an archived thread must not be possible.
 
-This results in a conflict:
-*   `user-content`: The user *should* be able to edit their own words.
-*   `archived`: The content *must* be frozen for historical record.
+## The Problem
+Two rules point in different directions. The comment's author may change it, and the archive must stay as it was. Something has to decide which wins, and a reader's request must not change the answer.
 
-## The Global Policy
-The server defines rules for both categories:
+## The Solution
+Permission to change a comment comes from the markup. Category rules in a policy file can only make policy more restrictive (Effective policy, "Tightening" and "The algorithm", step 3). So the forum marks a comment `replace` when the signed-in reader wrote it. That check belongs to the forum. The specification has no notion of who owns a comment. The policy file caps archived content:
 
 ```json
-"category-rules": {
-  "user-content": {
-    "wam-policy-output": ["content", "style"]
-  },
-  "archived": {
-    "wam-policy-output": ["readonly"]
-  }
-}
+{ "constraints": { "category-rules": { "archived": { "wam-policy-output": "exact" } } } }
 ```
 
-## The Conflict
-A user visits their old comment on an archived thread. They ask their browser agent: *"Fix the typo in my last comment."*
-
-The browser agent sees the markup:
 ```html
-<div class="thread" wam-intent-category="archived">
-  <div class="comment" wam-intent-category="user-content">
-    "This is my opnion."
-  </div>
-</div>
+<section wam-intent-category="archived">
+  <div id="c42" wam-intent-category="user-content" wam-policy-output="replace">This is my opnion.</div>
+</section>
 ```
-*(Note: Intent categories inherit or combine depending on implementation, but let's assume direct application for clarity).*
 
-## The Resolution: Intersection Logic
-The browser calculates the **Effective Permission Set**:
-1.  **Rule A (`user-content`):** Allows `["content", "style"]`.
-2.  **Rule B (`archived`):** Allows `[]` (readonly).
-3.  **Intersection:** `["content", "style"]` AND `[]` = `[]`.
+### Outcome
+The reader asks: "Fix the typo in my last comment." A conforming user agent does the following.
 
-## Outcome
-The Browser Agent enforces the **Restrictive Intersection**.
-*   **Result:** The mutation is rejected.
-*   **User Feedback:** *"I cannot edit this comment. Although it is your content, the thread is archived and read-only."*
+1. It reads the comment's own value, `replace`: page grants `replace`, replaceable (Attributes, `wam-policy-output`).
+2. The categories of `#c42` include `archived`, taken from its ancestor (Attributes, `wam-intent-category`). The category rule applies `exact`, and the result is tightened: no page grants, and exact (Effective policy, "The algorithm").
+3. The model proposes replacing the text of `#c42`. Before carrying it out, the user agent checks that `replace` is in the page grants of `#c42` (Changes to the author's page). It is not, so it refuses the change.
+4. It tells the reader that the author's rules do not allow the change, and offers the original (Derived output, "When an obligation cannot be met"; this section also covers requests the rules do not permit). The reader has no setting that overrides this (Conformance).
+5. If the author gave a `report-to` URL and the reader has allowed reports for the site, it sends a report with no comment text (Reporting).
 
-This demonstrates how strict intersection logic ensures that the most restrictive policy always wins, preventing accidental data modification in complex, multi-state applications.
+In an unarchived thread, step 2 changes nothing. The user agent makes the edit, appends `replace` and `generate` to `wam-provenance-operation` on the comment (Provenance marking, "On the author's page"), and lets the reader see that the comment changed and restore the original (Telling the reader what is what, item 3).

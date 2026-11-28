@@ -1,0 +1,6 @@
+{
+  "constraints": {
+    "block-selectors": [".recruiter-email"]
+  },
+  "report-only": false
+}

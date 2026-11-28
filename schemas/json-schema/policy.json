@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mklawonn/llm-markup/schemas/json-schema/policy.json",
+  "title": "Web Agent Markup policy file",
+  "description": "A policy file as defined in the 'Policy files' section of the specification. Unknown members are allowed everywhere. Values of 'wam-policy-*' members are strings in the syntax of the attribute of that name; any string is valid here, because the specification defines how a value that is not allowed is treated.",
+  "type": "object",
+  "properties": {
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "wam-policy-input": { "type": "string" },
+        "wam-policy-output": { "type": "string" },
+        "wam-policy-memory": { "type": "string" }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "block-selectors": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "category-rules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "wam-policy-input": { "type": "string" },
+              "wam-policy-output": { "type": "string" },
+              "wam-policy-memory": { "type": "string" }
+            }
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "trigger": { "type": "string" },
+              "requires": { "type": "string" }
+            },
+            "required": ["trigger", "requires"]
+          }
+        }
+      }
+    },
+    "report-to": { "type": "string" },
+    "report-only": { "type": "boolean" }
+  }
+}

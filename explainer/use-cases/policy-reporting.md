@@ -1,45 +1,30 @@
-# Use Case: Safe Deployment with Policy Reporting
+# Use Case: Safe Deployment with Report-Only Mode
 
 ## Scenario
-A large online encyclopedia (like Wikipedia) wants to enforce a strict `readonly` policy on its articles to prevent LLM hallucinations or accidental defacement. However, thousands of pages have complex interactive widgets (maps, timelines) that might break if the policy is too strict.
-
-The Operations Team is afraid that turning on `wam-policy-output=["readonly"]` will disable these legitimate features for users.
+An online encyclopedia wants its articles to be exact by default. Many pages have interactive widgets, such as a map whose zoom is applied by the assistant through a `style` change. The operations team fears that a strict default will break the widgets for readers who use an assistant.
 
 ## The Solution: Report-Only Mode
-Instead of enforcing the policy immediately, they deploy it in **Audit Mode**.
+The team deploys the default in report-only mode, with a reporting address:
 
-### Global Policy Header
-```json
-{
-  "report-only": true,
-  "report-to": "https://logs.encyclopedia.org/llm-reports",
-  "defaults": {
-    "wam-policy-output": ["readonly"]
-  }
-}
+```http
+WAM-Policy: output=exact, report-only, report-to="https://logs.encyclopedia.example/wam"
 ```
 
-## Outcome
-1.  **User A (Reading an Article):** Asks the agent to "Summarize this page." The agent reads the text. No violation.
-2.  **User B (Using a Widget):** Asks the agent to "Zoom in on the map." The agent modifies the DOM to change the zoom level.
-    *   **Strict Policy Check:** This violates the `readonly` default.
-    *   **Audit Mode Action:** The Browser **ALLOWS** the zoom action. The user experience is preserved.
-    *   **Reporting:** The Browser sends a JSON report to the logs server:
-        ```json
-        {
-          "violation": "mutation",
-          "policy": "readonly",
-          "target": "#map-widget",
-          "action": "attribute-change",
-          "url": "..."
-        }
-        ```
+### Outcome
+A reader on a page with a map asks: "Zoom in on the map." A conforming user agent does the following.
 
-3.  **The Fix:** The Operations Team reviews the logs and sees thousands of reports for `#map-widget`. They update the policy to explicitly allow interaction for maps:
-    ```json
-    "category-rules": {
-      "map-widget": { "wam-policy-output": ["interaction"] }
-    }
-    ```
+1. The map widget `#map-widget` takes the page default `exact`. It has no page grants (Combining sources; Effective policy).
+2. The model proposes setting `style` on `#map-widget`. That is the Annotate operation and needs `annotate`. Normally the user agent would refuse it (Changes to the author's page).
+3. Report-only mode is on, so the permission check is not enforced. The user agent carries out the change and treats it as refused for reporting (Reporting, "Report-only mode"). The reader gets the zoom.
+4. The requirements that still apply are unaffected. The user agent appends `annotate` to `wam-provenance-operation` on the widget and shows the reader that the page changed (Provenance marking; Telling the reader what is what).
+5. Report-only mode does not depend on the reader. A report depends on the reader's consent. The user agent asked the reader once whether this site may receive reports. If the answer is no, or the reader has not answered, no report is sent (Reporting, "Reader consent"). The zoom happens either way.
+6. If the reader has agreed, the user agent sends a JSON report by HTTP POST, without credentials. It holds the document URL, the kind of event, the attribute involved (`wam-policy-output`), the element (`#map-widget`) and the fact that report-only mode was on. It holds no page content, no request text and nothing that identifies the reader (Reporting, "Reports").
 
-4.  **Go Live:** Once the reports stop coming in (meaning all legitimate use cases are covered), they switch `report-only: false` to enforce strict security.
+### Going live
+Reports from consenting readers show the team which widgets need a grant. Reader consent means the reports are a sample, not a full count. Rules about grants cannot be set by a category rule, so the team edits the widget markup:
+
+```html
+<div id="map-widget" wam-policy-output="annotate">...</div>
+```
+
+Once reports stop, the team removes `report-only` from the header and the rules are enforced.

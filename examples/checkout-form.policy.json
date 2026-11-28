@@ -1,0 +1,10 @@
+{
+  "defaults": {
+    "wam-policy-memory": "none"
+  },
+  "constraints": {
+    "category-rules": {
+      "payment": { "wam-policy-input": "none" }
+    }
+  }
+}

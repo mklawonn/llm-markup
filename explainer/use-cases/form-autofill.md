@@ -1,28 +1,35 @@
 # Use Case: Secure Form Autofill
 
 ## Scenario
-A user is completing a checkout form on an e-commerce site. They ask their browser agent: *"Fill in my shipping address from my profile."*
-
-The form contains fields for "City," "State," and "Zip." It also has a "Subscribe to Newsletter" checkbox and a "Confirm Purchase" button.
-Crucially, the site's design (labels, layout, button text) must not be altered, as this could confuse the user or break the checkout flow.
+A reader is on a checkout page and asks their assistant: "Fill in my shipping address from my profile." The form has City and Zip fields, a newsletter checkbox that the shop does not want set on the reader's behalf, a card number field, and a "Confirm Purchase" button. The labels and the button text must not change.
 
 ## The Problem
-If the policy is `interaction` (or `interaction-only` in older drafts), the agent might be able to toggle the checkbox but is arguably blocked from setting the text `value` of the inputs (as this is "Content Payload").
-If the policy is `content`, the agent could rewrite the `<label>` text ("City" -> "Town"), which is forbidden.
+The assistant must be able to set field values. It must not rewrite labels, must not tick the checkbox, and must not see the card number.
 
-## The Solution: Data Policy
-The site tags the form container with `wam-policy-output="data"`.
+## The Solution
+The shop marks the form `fill`, the checkbox `exact`, and the card field's wrapper with a category that a policy file withholds.
 
-### Policy Definition
-*   **Target:** `<form id="checkout-form">`
-*   **Policy:** `data`
+```html
+<form id="checkout" wam-policy-output="fill">
+  <input id="city" name="city" type="text">
+  <input id="newsletter" type="checkbox" wam-policy-output="exact">
+  <div id="payment" wam-intent-category="payment"><input id="card" type="text"></div>
+  <button id="confirm" type="submit">Confirm Purchase</button>
+</form>
+```
+
+```json
+{ "constraints": { "category-rules": { "payment": { "wam-policy-input": "none" } } } }
+```
 
 ### Outcome
-The user asks: *"Fill in my address."*
+A conforming user agent does the following.
 
-1.  **Allowed:** The Agent sets the `value` attribute of `<input name="city">` to "San Francisco".
-2.  **Allowed:** The Agent sets the `value` of `<input name="zip">` to "94105".
-3.  **Blocked:** The Agent attempts to change the "Confirm Purchase" button text to "Buy Now". The Browser Agent enforces the policy and **rejects** this mutation because `data` permission does not grant access to Text Nodes.
-4.  **Blocked:** The Agent attempts to check the "Subscribe to Newsletter" box. This requires `interaction` permission. (If the site wanted both, they would use `wam-policy-output="data interaction"`).
+1. It works out each node's effective policy. `#payment` and `#card` have the category `payment`, so their input policy is `none` and they are withheld (Effective policy, "The algorithm" step 3). The user agent leaves their content out of the model input in every form, including screenshots (What the model may be given).
+2. The model proposes setting `#city` and the zip field. `fill` is in the page grants of both, so the operations are permitted (Changes to the author's page, "Fill a form control").
+3. The model proposes changing the button text to "Buy Now". The button's page grants are `fill` only, and Replace needs `replace`. The user agent refuses.
+4. The model proposes ticking `#newsletter`. Its own value `exact` gives it no page grants, so Fill is not permitted. The user agent refuses.
+5. For each change it carries out, the user agent appends `fill` to `wam-provenance-operation` on that control (Provenance marking, "On the author's page"). It shows the reader that the form was changed and lets them restore the original values (Telling the reader what is what, item 3).
+6. For each refusal it tells the reader what was not done. Reports are sent only if the shop gave a `report-to` URL and the reader allowed reports (Reporting).
 
-The result is a form that is correctly populated with user data but structurally and textually identical to the original design.
+Pressing "Confirm Purchase" is not covered. The specification does not address operating a page's controls apart from `fill` (Relationship to other work).

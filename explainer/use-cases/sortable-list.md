@@ -1,24 +1,33 @@
 # Use Case: Reordering a List of Search Results
 
 ## Scenario
-A job search website displays a list of open positions. The user wants to see them sorted by "Salary" instead of the default "Date Posted."
-The server sends the initial list in a static order, but allows client-side reordering.
+A job site lists open positions by date. A reader asks the assistant to sort them by salary. Each entry also shows a recruiter's email address that the site does not want passed to a model.
 
 ## The Problem
-If the policy is `mutable`, an LLM might attempt to rewrite the job descriptions while sorting them, potentially hallucinating salary figures or altering the job requirements.
-If the policy is `readonly`, the LLM cannot change the order of the `<li>` elements.
+A model asked to sort might also rewrite entries, and could change a salary figure while doing so. A site that locks the list completely would stop the reader from reordering it at all.
 
-## The Solution: Layout Policy
-The website tags the list container with `wam-policy-output="layout"`.
+## The Solution
+The site marks the list `reorder`. A policy file withholds the email addresses.
 
-### Policy Definition
-*   **Target:** `<ul id="job-list">`
-*   **Policy:** `layout`
+```html
+<ul id="jobs" wam-policy-output="reorder">
+  <li id="j1">Engineer, 90,000 <span class="recruiter-email">recruiter1@example.com</span></li>
+  <li id="j2">Designer, 95,000 <span class="recruiter-email">recruiter2@example.com</span></li>
+</ul>
+```
+
+```json
+{ "constraints": { "block-selectors": [".recruiter-email"] } }
+```
 
 ### Outcome
-The user asks: *"Sort these jobs by highest salary first."*
+The reader asks: "Sort these jobs by highest salary first." A conforming user agent does the following.
 
-1.  **Allowed:** The Agent parses the salary from each `<li>` and reorders the DOM nodes based on that value.
-2.  **Blocked:** The Agent attempts to rewrite a job title from "Senior Engineer" to "Lead Engineer" to make it look more appealing. The Browser Agent enforces the policy and **rejects** this mutation because it changes the content of a child node.
+1. The email spans match `block-selectors`, so they are withheld. The user agent leaves their content out of the model input, including any screenshot (What the model may be given).
+2. `#jobs` has the page grant `reorder`. Its items inherit that value, and none has `replace`, so they are exact (Attributes, `wam-policy-output`; Effective policy).
+3. The model proposes the order `j2`, `j1`. The Reorder operation needs `reorder` in the page grants of `#jobs`, and it is there. No child is added, removed or changed, so the operation is permitted (Changes to the author's page).
+4. The model also proposes changing "90,000" to "95,000". Replace needs `replace` in the page grants of the item. It is not there, so the user agent refuses and tells the reader that part was not done.
+5. After the change, every required element and every named companion must still be in the document. This list has none, so the check passes.
+6. The user agent appends `reorder` to `wam-provenance-operation` on `#jobs`. It shows the reader that the page was changed and lets them restore the date order (Provenance marking, "On the author's page"; Telling the reader what is what, item 3).
 
-The result is a sorted list with strictly identical content to the original.
+The same markup affects summaries. Without `replace`, the list is exact in a derived output too, and its exact unit is `#jobs` as a whole (Derived output, "Exact units"). A summary can include the whole list or leave it out, but cannot include a reworded entry.

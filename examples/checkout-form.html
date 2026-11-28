@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<link rel="wam-policy" href="checkout-form.policy.json">
+</head>
+<body>
+<main>
+  <form id="checkout" wam-policy-output="fill">
+    <label id="city-label" for="city">City</label>
+    <input id="city" name="city" type="text">
+    <label id="zip-label" for="zip">Zip</label>
+    <input id="zip" name="zip" type="text">
+    <label for="newsletter">
+      <input id="newsletter" name="newsletter" type="checkbox" wam-policy-output="exact">
+      Subscribe to the newsletter
+    </label>
+    <div id="payment" wam-intent-category="payment">
+      <label id="card-label" for="card">Card number</label>
+      <input id="card" name="card" type="text" autocomplete="cc-number">
+    </div>
+    <button id="confirm" type="submit">Confirm Purchase</button>
+  </form>
+</main>
+</body>
+</html>

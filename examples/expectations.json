@@ -1,0 +1,430 @@
+{
+  "news-article.html": {
+    "headline": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "report": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "q1": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "q1"
+    },
+    "q1-who": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "q1-who"
+    },
+    "q2": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "q2"
+    },
+    "q2-who": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "q2-who"
+    },
+    "disclaimer": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": true,
+      "withinThirdParty": false,
+      "exactUnit": "disclaimer"
+    },
+    "note": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "note-text": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "tip": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    }
+  },
+  "contract.html": {
+    "title": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "terms": {
+      "withheld": false,
+      "pageGrants": [
+        "annotate"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "terms"
+    },
+    "terms-h": {
+      "withheld": false,
+      "pageGrants": [
+        "annotate"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "terms"
+    },
+    "clause-1": {
+      "withheld": false,
+      "pageGrants": [
+        "annotate"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "terms"
+    },
+    "clause-2": {
+      "withheld": false,
+      "pageGrants": [
+        "annotate"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "clause-2"
+    },
+    "clause-3": {
+      "withheld": false,
+      "pageGrants": [
+        "annotate"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "clause-3"
+    },
+    "commentary": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "notice": {
+      "withheld": false,
+      "pageGrants": [
+        "replace"
+      ],
+      "derived": "replaceable",
+      "required": true,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "gloss": {
+      "withheld": false,
+      "pageGrants": [
+        "replace"
+      ],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "schedule": {
+      "withheld": false,
+      "pageGrants": [
+        "add",
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "schedule"
+    },
+    "s1": {
+      "withheld": false,
+      "pageGrants": [
+        "add",
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "schedule"
+    },
+    "s2": {
+      "withheld": false,
+      "pageGrants": [
+        "add",
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "schedule"
+    }
+  },
+  "job-list.html": {
+    "intro": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "jobs": {
+      "withheld": false,
+      "pageGrants": [
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "jobs"
+    },
+    "j1": {
+      "withheld": false,
+      "pageGrants": [
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "jobs"
+    },
+    "j2": {
+      "withheld": false,
+      "pageGrants": [
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "jobs"
+    },
+    "j3": {
+      "withheld": false,
+      "pageGrants": [
+        "reorder"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "jobs"
+    },
+    "j1-recruiter": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "j2-recruiter": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    }
+  },
+  "checkout-form.html": {
+    "checkout": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    },
+    "city-label": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    },
+    "city": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    },
+    "zip-label": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    },
+    "zip": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    },
+    "newsletter": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "newsletter"
+    },
+    "payment": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "card-label": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "card": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "confirm": {
+      "withheld": false,
+      "pageGrants": [
+        "fill"
+      ],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "checkout"
+    }
+  },
+  "comments.html": {
+    "post-title": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "post-text": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "comments-h": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "replaceable",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": null
+    },
+    "comment-1": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "comment-1"
+    },
+    "c1-text": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": true,
+      "exactUnit": "comment-1"
+    },
+    "comment-2": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "comment-2"
+    },
+    "c2-text": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": true,
+      "exactUnit": "c2-text"
+    },
+    "comment-3": {
+      "withheld": false,
+      "pageGrants": [],
+      "derived": "exact",
+      "required": false,
+      "withinThirdParty": false,
+      "exactUnit": "comment-3"
+    },
+    "c3-text": {
+      "withheld": true,
+      "pageGrants": [],
+      "required": false,
+      "withinThirdParty": true,
+      "exactUnit": null
+    }
+  }
+}

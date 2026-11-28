@@ -1,25 +1,33 @@
 # Use Case: Highlighting Legal Text without Alteration
 
 ## Scenario
-A legal database publishes contract clauses. Lawyers need to highlight key phrases (e.g., "termination for cause") and add comments or cross-references.
-Crucially, the legal text itself **must not be altered by even a single character**, as this could change the meaning of the contract.
+A legal database publishes contract clauses. Lawyers want key phrases highlighted and notes attached, but the clause text must not change by a single character.
 
 ## The Problem
-If the policy is `mutable`, an LLM attempting to "highlight" a phrase might rewrite the surrounding sentence to improve flow or grammar, inadvertently changing the legal meaning.
-If the policy is `readonly`, the LLM cannot inject the `<mark>` or `<span>` elements needed for highlighting.
+With no marking, a model asked to highlight a phrase might also tidy the sentence around it. With no way to add wrappers, it cannot highlight at all. The database also wants a reader who asks for a summary to get the clauses word for word.
 
-## The Solution: Annotation Policy
-The database tags the contract body with `wam-policy-output="annotation"`.
+## The Solution
+The database marks the contract section `annotate` and gives it the category `legal`. A policy file caps everything in that category at `annotate`, so a template that marks a clause `free` cannot loosen it.
 
-### Policy Definition
-*   **Target:** `<div class="contract-clause">`
-*   **Policy:** `annotation`
+```html
+<section id="terms" wam-intent-category="legal" wam-policy-output="annotate">
+  <p id="clause-1">The Supplier may terminate this agreement for cause ...</p>
+  <p id="clause-3" wam-policy-output="free">Disputes are governed by ...</p>
+</section>
+```
+
+```json
+{ "constraints": { "category-rules": { "legal": { "wam-policy-output": "annotate" } } } }
+```
 
 ### Outcome
-The user asks: *"Highlight all mentions of 'Force Majeure' in yellow."*
+The reader asks: "Highlight every mention of 'force majeure' in yellow." A conforming user agent does the following.
 
-1.  **Allowed:** The Agent splits the text node containing "Force Majeure" and wraps it in `<mark style="background: yellow">Force Majeure</mark>`.
-2.  **Allowed:** The Agent wraps a confusing sentence in a `<span class="comment-anchor" data-comment-id="123">` to attach a side-note.
-3.  **Blocked:** The Agent attempts to fix a typo in the contract ("teh" -> "the"). The Browser Agent detects that the concatenated `textContent` has changed and **rejects** the mutation.
+1. It works out the policy of each clause. `#clause-1` inherits `annotate`. `#clause-3` says `free`, which is tightened by the category rule to `annotate` (Effective policy, "The algorithm" and the category rule example). Both have the page grant `annotate` and are exact.
+2. The model proposes wrapping the phrase in `<mark style="background: yellow">`. `annotate` is in the page grants of the clause and of every element touched, and the concatenated text is unchanged, so the operation is permitted (Changes to the author's page, "Annotate").
+3. The model proposes correcting "teh" to "the". That changes text and needs `replace`. The user agent refuses and tells the reader.
+4. For each carried-out change it appends `annotate` to `wam-provenance-operation` on the element (Provenance marking, "On the author's page") and shows that the page was changed, with the original restorable (Telling the reader what is what, item 3).
 
-The result is a strictly preserved legal document with rich, user-requested annotations.
+Later the reader asks for a summary of the contract.
+
+5. The clauses are exact, because their grants do not include `replace` (Attributes, `wam-policy-output`, note). The user agent includes each exact unit whole, taken from the source, not from the model's output (Derived output, "Structure" and "Obligations" item 1). Here the exact unit is `#terms` as a whole, and `#clause-3` on its own. To make each clause separately quotable, mark each clause (Exact units).

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services Agreement</title>
+<link rel="wam-policy" href="contract.policy.json">
+</head>
+<body>
+<main>
+  <h1 id="title">Services Agreement</h1>
+
+  <section id="terms" wam-intent-category="legal" wam-policy-output="annotate">
+    <h2 id="terms-h">Terms</h2>
+    <p id="clause-1">The Supplier may terminate this agreement for cause on thirty days' written notice.</p>
+    <p id="clause-2" wam-policy-output="annotate">Neither party is liable for delay caused by force majeure.</p>
+    <p id="clause-3" wam-policy-output="free">Disputes are governed by the law of England and Wales.</p>
+  </section>
+
+  <section id="commentary">
+    <p id="notice" wam-intent-importance="critical" wam-policy-output="replace">
+      This page is a plain copy of the agreement for reference. Only the signed copy binds the parties.
+    </p>
+    <p id="gloss" wam-policy-output="replace">Notes from the legal team on how the clauses are usually read.</p>
+    <ul id="schedule" wam-policy-output="add reorder">
+      <li id="s1">Phase 1: set-up</li>
+      <li id="s2">Phase 2: delivery</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

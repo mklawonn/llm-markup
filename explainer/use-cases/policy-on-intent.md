@@ -1,46 +1,36 @@
-# Use Case: Enforcing Immutable Quotes via Intent
+# Use Case: Verbatim Quotes via Categories
 
 ## Scenario
-*The Historical Archives* publishes digital transcripts of famous speeches. The curators want to ensure that while users can ask an LLM to summarize, translate, or analyze the speeches, the **original text of the quotes** must remain strictly verbatim. They are concerned that "rewrite" or "simplify" commands might accidentally alter the historical record.
+A historical archive publishes speech transcripts. Readers can ask an assistant to translate, simplify or analyze them. The speech text itself must stay verbatim. The archive's content system is old and marks whole transcripts `wam-policy-output="free"`, and the curators cannot easily change that.
 
-## The Strategy: Policy via Intent
-The site designers cannot predict every possible CSS class or ID their legacy CMS might generate, but they can easily tag the semantic nature of the content using `wam-intent-category`.
+## The Problem
+With `free` on the transcript, a request such as "rewrite this page in modern English" could rewrite the speech.
 
-### 1. Semantic Tagging (The "What")
-The HTML is marked up with intent categories:
+## The Solution
+The archive labels the content with `wam-intent-category` and caps the speech label in a policy file. Category rules can only tighten (Effective policy, "The algorithm" step 3).
 
 ```html
-<div wam-intent-category="historical-quote">
-  "Four score and seven years ago..."
-</div>
-<div wam-intent-category="commentary">
-  Lincoln refers here to the signing of the Declaration of Independence...
+<div id="transcript" wam-policy-output="free">
+  <p id="speech" wam-intent-category="historical-quote">Four score and seven years ago ...</p>
+  <p id="commentary" wam-intent-category="commentary">Lincoln refers here to ...</p>
 </div>
 ```
-
-### 2. Global Policy Enforcement (The "Rule")
-The server sends a Global Policy Header that maps the `historical-quote` category to a strict read-only policy.
 
 ```json
-{
-  "constraints": {
-    "category-rules": {
-      "historical-quote": {
-        "wam-policy-output": ["readonly"]
-      },
-      "commentary": {
-        "wam-policy-output": ["mutable"]
-      }
-    }
-  }
-}
+{ "constraints": { "category-rules": { "historical-quote": { "wam-policy-output": "exact" } } } }
 ```
 
-## Outcome
-A user asks their browser agent: *"Rewrite this entire page in modern English."*
+Labels outside the standard set are allowed (Attributes, `wam-intent-category`).
 
-1.  **Commentary:** The agent successfully rewrites the commentary sections (marked `mutable` by default or explicitly).
-2.  **Quotes:** When the agent attempts to rewrite the text inside `wam-intent-category="historical-quote"`, the browser **enforces the `readonly` policy**.
-3.  **Result:** The browser rejects the mutation for those specific nodes. The final output is a hybrid: modern commentary interspersed with the original, untouched historical text.
+### Outcome
+The reader asks: "Rewrite this page in modern English." A conforming user agent does the following.
 
-This demonstrates how `wam-intent-category` provides a stable hook for policy enforcement that is decoupled from visual presentation (CSS) and robust against styling changes.
+1. `#commentary` inherits `free`. It has all five page grants and is replaceable.
+2. `#speech` inherits `free`. The category rule tightens it: no page grants, and exact (Effective policy, "The algorithm"). It is also a unit root, because its category has a rule that gives an output value (Derived output, "Exact units").
+3. The model proposes rewriting the commentary. `replace` is in its page grants, so this is permitted (Changes to the author's page).
+4. The model proposes replacing the whole transcript. `#transcript` has `replace`, but a descendant whose page grants lack `replace` must remain, unchanged and in order. `#speech` stays (same section, Replace).
+5. The user agent appends `replace` and `generate` to `wam-provenance-operation` on the changed element, shows that the page was changed, and lets the reader restore it (Provenance marking; Telling the reader what is what, item 3).
+
+The page shows modern commentary around the original speech. If the reader asks for a translation panel instead, `#speech` is exact. The user agent includes it whole, in the original wording, and the translation is a generated segment next to it (Derived output, "Obligations" item 1).
+
+If the archive wants commentary to be changeable only by marking, it marks the commentary `replace` itself. A category rule cannot grant that.

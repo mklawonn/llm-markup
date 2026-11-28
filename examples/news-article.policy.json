@@ -1,0 +1,10 @@
+{
+  "constraints": {
+    "block-selectors": [".staff-only"],
+    "dependencies": [
+      { "trigger": "#q2", "requires": "#q2-who" }
+    ]
+  },
+  "report-to": "https://news.example/wam-reports",
+  "report-only": false
+}
