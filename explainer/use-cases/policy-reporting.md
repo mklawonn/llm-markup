@@ -23,7 +23,7 @@ A reader on a page with a map asks: "Zoom in on the map." A conforming user agen
 In report-only mode a derived output that breaks obligations 1 to 5 is also reported, as `obligation-unmet`.
 
 ### Going live
-Reports from consenting readers show the team which widgets need a grant. Reader consent means the reports are a sample, not a full count. Rules about grants cannot be set by a category rule, so the team edits the widget markup:
+Reports from consenting readers show the team which widgets need a grant. Reader consent means the reports are a sample, not a full count. A category rule can set `wam-policy-output`, but it only tightens, so it cannot grant anything. The team edits the widget markup:
 
 ```html
 <div id="map-widget" wam-policy-output="annotate">...</div>

@@ -4,7 +4,7 @@
 A reader is on a checkout page and asks their assistant: "Fill in my shipping address from my profile." The form has City and Zip fields, a newsletter checkbox that the shop does not want set on the reader's behalf, a card number field, and a "Confirm Purchase" button. The labels and the button text must not change.
 
 ## The Problem
-The assistant must be able to set field values. It must not rewrite labels, must not tick the checkbox, and must not see the card number.
+The assistant must set field values, but not rewrite labels, tick the checkbox or see the card number.
 
 ## The Solution
 The shop marks the form `fill`, the checkbox `exact`, and the card field's wrapper with a category that a policy file withholds.
@@ -19,7 +19,7 @@ The shop marks the form `fill`, the checkbox `exact`, and the card field's wrapp
 </form>
 ```
 
-The document names the file in its head, so it is a source (Page-level policy, "The `wam-policy` link type"):
+The head names the file (Page-level policy, "The `wam-policy` link type"):
 
 ```html
 <link rel="wam-policy" href="/wam-policy.json">
