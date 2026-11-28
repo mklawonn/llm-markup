@@ -120,7 +120,7 @@ The bank and the browser want the same outcome here. That is why this marker is 
 </div>
 ```
 
-Text written by other people is the main route for prompt injection. The site knows exactly where that text is. The marker tells the assistant, and the assistant labels the content as untrusted when it passes it to the model.
+Text written by other people is a common route for prompt injection. The site knows where that text is. The marker tells the assistant, and the assistant labels the content as untrusted when it passes it to the model.
 
 A site that hosts user-uploaded pages can mark whole documents from the server:
 
