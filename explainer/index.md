@@ -1,271 +1,258 @@
-# Explainer: Web Agent Markup (WAM)
+# Web Agent Markup (WAM) explainer
 
 ## Status
 
-This document is the non-normative explainer for the Web Agent Markup specification. For the formal standard, see [spec/index.bs](../spec/index.bs).
+This explainer describes the design in [spec/index.bs](../spec/index.bs). The spec is normative. Where this document and the spec differ, the spec is correct.
 
-## Problem Statement
+This is an early proposal. It has no implementation, no tests, and no feedback from browser vendors or publishers yet.
 
-As LLMs become integrated into web browsers and user agents, there is no standardized way for content authors to:
+An earlier and much larger design was withdrawn in November 2026. [What was removed](#what-was-removed-from-the-earlier-draft) explains why.
 
-1. **Control visibility**: Specify what content an LLM can "see" in its context window
-2. **Control mutations**: Define what changes an LLM is permitted to make
-3. **Control retention**: Declare data privacy and storage rules
-4. **Provide semantics**: Guide how content should be interpreted
-5. **Track provenance**: Maintain accountability for AI-generated modifications
+## The problem
 
-Without such standards, LLM-infused browsers face a dilemma:
-- **Too permissive**: LLMs might expose sensitive data or make unauthorized changes
-- **Too restrictive**: LLMs cannot provide useful assistance with web content
-- **Inconsistent**: Different implementations handle the same content differently
+Browsers, browser extensions and automation tools now connect language models to web pages. The model reads the page. In some products it also changes what the user sees, or clicks and types on the user's behalf.
 
-**Note on Enforcement:** Like `robots.txt`, Web Agent Markup is a cooperative standard that relies on **User Agent compliance**. It is not a cryptographic security measure or a legal enforcement tool. While a conforming User Agent (like a major browser) will strictly and mechanistically enforce these policies, a non-compliant or "rogue" agent could theoretically ignore them. This standard is designed to govern interactions within trusted, compliant software environments.
+A page author knows things about the page that this software cannot reliably work out:
 
-## Solution: A Declarative Contract
+- which parts hold the user's account numbers, one-time codes or health data;
+- which parts were written by strangers, such as comments and reviews;
+- which buttons do something that is hard to undo;
+- which text has to be shown exactly as written, such as a contract or a quotation.
 
-Web Agent Markup provides a declarative contract layer that sits on top of existing HTML. It uses three orthogonal namespaces to address different concerns:
+There is no standard way for the author to say any of this to the software. Each product guesses.
 
-### 1. WAM-Policy (Access & Permissions)
+## Goals
 
-Policy attributes define the **hard boundaries** of the interaction. The User Agent enforces these by **redacting content** from the context window (Input Policy) and ensuring the LLM is **never prompted to mutate** restricted sections (Output Policy). Immutable content passes through the interaction layer unaltered, with the UA acting as a mechanistic barrier to unauthorized changes.
+- Let authors mark parts of a page with a small set of signals that any assistant can read.
+- Define what software that honors the signals has to do, in terms that can be tested from outside.
+- Keep the user in charge of their own assistant.
+- Add no new way for a page to influence a model.
 
-```html
-<!-- Visibility Control -->
-<div wam-policy-input="none">         <!-- Hidden entirely -->
-<div wam-policy-input="structure">    <!-- Tags visible, text redacted -->
-<div wam-policy-input="structure text"> <!-- Tags and text, no custom attributes -->
-<div wam-policy-input="all">          <!-- Everything visible (default) -->
+## Non-goals
 
-<!-- Mutation Control -->
-<div wam-policy-output="readonly">    <!-- No changes allowed (default) -->
-<div wam-policy-output="style">       <!-- Can change class/style only -->
-<div wam-policy-output="annotation">  <!-- Can wrap text, not change it -->
-<div wam-policy-output="content">     <!-- Can edit text content -->
-<div wam-policy-output="mutable">     <!-- Full modification allowed -->
+- **Access control.** The user can see everything the page renders. So can the user's software. The signals are cooperative, like `robots.txt`.
+- **Crawling and training.** The IETF AI Preferences work covers how automated systems use content after collecting it.
+- **Tools.** WebMCP covers how a page offers tools to an agent.
+- **Labelling content that the author produced with AI.** The W3C AI Content Disclosure report covers that.
+- **How a browser talks to its model.** That is internal to each product.
 
-<!-- Retention Control -->
-<div wam-policy-memory="none">        <!-- Ephemeral only (default) -->
-<div wam-policy-memory="session">     <!-- Session-scoped retention -->
-<div wam-policy-memory="user">        <!-- User profile storage -->
-<div wam-policy-memory="training">    <!-- Training data authorized -->
-```
+## The proposal
 
-### 2. WAM-Intent (Prompt Construction)
+Five HTML attributes and one HTTP response header.
 
-Intent attributes govern the **deterministic construction of prompts**. The User Agent translates these semantic markers into the framing and instructions seen by the LLM. While mechanistic in its generation, the Intent namespace controls the *context and direction* of the model without redacting content or directly enforcing mutation permissions.
+Three attributes are **preferences**. They say what the author would like.
 
-```html
-<!-- Semantic Categories -->
-<div wam-intent-category="summary">       <!-- Condensed content -->
-<div wam-intent-category="legal-disclaimer"> <!-- Do not paraphrase -->
-<div wam-intent-category="code-block">    <!-- Preserve formatting -->
-<div wam-intent-category="satire">        <!-- Do not interpret literally -->
+| Attribute | Values | Meaning |
+|---|---|---|
+| `wam-read` | `auto`, `no` | `no`: please do not give this content to a model. |
+| `wam-rewrite` | `auto`, `no` | `no`: please show this content as I wrote it. |
+| `wam-act` | `auto`, `confirm`, `no` | `confirm`: please have the user confirm before operating this. `no`: please do not operate this. |
 
-<!-- Importance Levels -->
-<div wam-intent-importance="critical">    <!-- Must preserve if truncating -->
-<div wam-intent-importance="background">  <!-- Ignore unless asked -->
+`auto` means the author states no preference. It is the value when nothing is specified.
 
-<!-- Entity References -->
-<span wam-intent-entity="https://wikidata.org/wiki/Q5">Albert Einstein</span>
+Two attributes are **markers**. They describe the content.
 
-<!-- Custom Instructions -->
-<div wam-intent-instruction="Translate to plain English">
-```
+| Attribute | Meaning |
+|---|---|
+| `wam-sensitive` | This is personal or secret data about the user. |
+| `wam-untrusted` | I did not write this and I do not vouch for it. |
 
-### 3. WAM-Provenance (Audit Trail)
-
-Provenance attributes serve as a **dynamic ledger** for the content. They track not only the original source of information but also **record every mutation applied by the LLM**. When an LLM modifies content (e.g., summarizing text, highlighting warnings), the User Agent automatically appends these operations to the provenance history, ensuring full accountability for AI-generated changes.
-
-```html
-<!-- Source Attribution -->
-<p wam-provenance-source="https://example.com/article"
-   wam-provenance-citation="Smith, 2024">
-
-<!-- Confidence Levels -->
-<p wam-provenance-confidence="0.95">High-confidence fact</p>
-<p wam-provenance-confidence="0.3">Speculative interpretation</p>
-
-<!-- Modification History (Auto-generated by UA) -->
-<p wam-provenance-operation="content:summarized style:highlighted">
-```
-
-#### Multi-hop & Nested Provenance
-
-The standard handles "chains of custody" (e.g., a summary of a summary) through **node-scoped attribution**:
-
-- **Node Isolation**: Provenance attributes are local to the node they describe. If an LLM-generated summary is embedded within another document, it retains its own `wam-provenance-*` attributes.
-- **The Source Chain**: The `wam-provenance-source` attribute links back to the immediate upstream authority. In a multi-hop scenario (Browser -> Gemini -> Original Site), the Gemini-generated fragment points to the Original Site, while the Browser-level summary points to the Gemini-generated URI.
-- **Cumulative Operations**: The `wam-provenance-operation` attribute is a space-separated list. As content moves through multiple LLM "hops," each agent appends its rationale to the existing ledger, creating a persistent audit trail.
-
-#### Integrity & Persistence
-
-To ensure trust, the User Agent enforces strict integrity rules on provenance data:
-
-1.  **Baseline Trust**: Provenance tags served with the initial document are treated as the "original state." The User Agent trusts these as the starting point of the ledger.
-2.  **Append-Only History**: The User Agent ensures that new operations are **appended** to the history, never overwriting or deleting existing entries.
-3.  **Tamper Protection**: The User Agent maintains an internal, parallel ledger of all LLM-initiated changes. If a page script attempts to modify or delete `wam-provenance` attributes to hide AI involvement, the User Agent detects the mismatch and **restores the correct attributes**, ensuring the audit trail remains immutable for the duration of the session.
-
-## Key Design Principles
-
-### 1. User Agent as Authority
-
-The conforming entity is the **User Agent (browser)**, not the LLM. This is crucial because:
-
-- LLMs are probabilistic and may not follow instructions reliably
-- Security cannot depend on LLM compliance
-- Deterministic enforcement is auditable and testable
-
-The UA intercepts all LLM interactions and enforces policies mechanistically.
-
-### 2. Secure Defaults
-
-- **Input**: `all` (visible by default, authors opt-out)
-- **Output**: `readonly` (immutable by default, authors opt-in to mutations)
-- **Memory**: `none` (ephemeral by default, authors opt-in to retention)
-
-This follows the principle of least privilege for mutations and data retention.
-
-### 3. Intersection Semantics
-
-When multiple authoritative policies apply (e.g., global constraints, licenses, or explicit inheritance), the effective policy is the **intersection** of all applicable rules. Both parties must agree for a permission to be granted.
-
-*Note: This differs from Global Defaults, which act as fallbacks and follow override semantics. For a full breakdown, see [Precedence Logic](#precedence-logic).*
-
-### 4. Graceful Degradation
-
-Web Agent Markup attributes are ignored by browsers that don't support them. Content remains functional and accessible without LLM features.
-
-## Global Policy
-
-In addition to element-level attributes, authors can define document-wide policies via HTTP headers or meta tags:
+The `WAM-Signals` response header sets the same signals for a whole document:
 
 ```http
-WAM-Policy: {
-  "defaults": {
-    "wam-policy-input": ["structure", "text"],
-    "wam-policy-output": ["readonly"],
-    "wam-policy-memory": ["none"]
-  },
-  "constraints": {
-    "block-selectors": [".pii", "[data-sensitive]"],
-    "category-rules": {
-      "advertisement": {"wam-policy-input": ["none"]}
-    }
-  },
-  "report-to": "https://api.example.com/llm-reports"
-}
+WAM-Signals: rewrite=no, act=confirm
 ```
 
-**Precedence**: HTTP Header > Meta Tag > Element Attributes > Defaults
-
-### Precedence Logic
-
-The Global Policy supports two distinct mechanisms with different precedence rules:
-
-1.  **Constraints (Intersection Semantics):** Rules defined in `constraints` (e.g., `block-selectors`, `category-rules`) form a hard ceiling. They **cannot be overridden** by local attributes. The effective policy is the intersection of the constraint and the local attribute.
-    *   *Example:* If a global constraint blocks PII, a local `wam-policy-input="all"` attribute is ignored.
-
-2.  **Defaults (Override Semantics):** Rules defined in `defaults` act as fallbacks for elements without explicit attributes. They **can be overridden** by local attributes.
-    *   *Example:* If the global default is `readonly`, a local `wam-policy-output="mutable"` attribute takes precedence.
-
-**Hierarchy:** Global Constraints > Local Attributes > Global Defaults > Specification Defaults.
-
-## Shadow DOM Boundaries
-
-Web components with Shadow DOM create **policy boundaries**:
-
-- By default, policies do NOT cross shadow boundaries (opt-out)
-- Component authors can opt-in to inheritance
-- Intersection semantics ensure mutual agreement
-- Component authors have precedence within their shadow trees
-
-```javascript
-this.attachShadow({
-  mode: 'open',
-  wamPolicyInherit: true,  // Opt-in to page policies
-  wamProvenanceTransparent: true  // Report full provenance to document
-});
-```
-
-## License Enforcement
-
-Content licenses are enforced via the License Compatibility Matrix:
+### Example
 
 ```html
-<!-- CC-BY-ND restricts to readonly + annotation -->
-<article wam-policy-license="CC-BY-ND-4.0">
-  <!-- Even with wam-policy-output="mutable", effective is readonly -->
-</article>
+<main>
+  <article wam-rewrite="no">
+    <h1>Court ruling, full text</h1>
+    <p>...</p>
+  </article>
+
+  <section wam-untrusted>
+    <h2>Reader comments</h2>
+    <p>...</p>
+  </section>
+
+  <p>Account number: <span wam-sensitive>4417 1234 5678 9113</span></p>
+
+  <button wam-act="confirm">Delete account</button>
+</main>
 ```
 
-Supported licenses include Creative Commons family, open source licenses (MIT, Apache, GPL), and proprietary markers.
+### What a conforming assistant does
 
-## Use Cases
+| Signal | Behavior by default | Can the user override it |
+|---|---|---|
+| `wam-read="no"` | The content is not given to the model in any form. In screenshots it is obscured. The assistant may be told that something was withheld. | Yes, for one request, one site, or all sites. |
+| `wam-rewrite="no"` | The content is not replaced, removed, reordered or altered in the page. Highlights and dismissible overlays are still allowed. | Yes. |
+| `wam-act="confirm"` | The user confirms each action in a prompt the page cannot touch. | Yes. |
+| `wam-act="no"` | The assistant does not operate the element. | Yes. |
+| `wam-sensitive` | The content is withheld in the same way as `wam-read="no"`. If the user chooses to share it, it is not kept afterwards and not used for training or memory. | Only for one request, and only after being told the page marks it as sensitive. |
+| `wam-untrusted` | If the content is given to the model, it is labelled as untrusted in a way the content cannot remove or imitate. | Not applicable. The marker restricts nothing by itself. |
 
-See the [use-cases/](./use-cases/) directory for detailed scenarios:
+Whenever an assistant rewrites anything in a page, with or without a signal present, it shows the user that it did so and lets the user see the original.
 
-- **News Article**: Protecting quotes, allowing summaries
-- **E-commerce**: Product data editable, prices readonly
-- **Legal Document**: Highlighting allowed, text immutable
-- **Educational**: Interactive examples, explanations appendable
-- **Medical**: Strict readonly for safety-critical information
-- **User-Generated Content**: Moderation policies
-- **Form as Composite Tool**: Describing a multi-field form as a single MCP-style tool for LLM interaction ([use case](./use-cases/form-as-tool.md))
+## Scenarios
 
-## Relationship to Other Standards
+### A bank statement
 
-| Standard | Relationship |
-|----------|--------------|
-| ARIA | Complementary - ARIA for accessibility, WAM for AI |
-| CSP | Orthogonal - CSP for script security, WAM for AI permissions |
-| robots.txt | Different scope - robots.txt for crawlers, WAM for in-page AI |
-| RDFa/JSON-LD | Complementary - structured data + AI policies |
-| MCP (Model Context Protocol) | Complementary - WAM defines policy constraints; MCP can serve as the runtime interface through which a conforming UA exposes those constraints to the LLM. See below. |
-
-### Relationship to MCP
-
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open protocol for connecting LLM applications to external tools and data sources. WAM and MCP are complementary and operate at different layers of the stack.
-
-WAM is a *content annotation standard*: it provides a declarative vocabulary for web page authors to express access policy, semantic intent, and provenance at the level of HTML elements. MCP is an *infrastructure protocol*: it defines how an LLM application discovers and invokes tools and resources provided by servers.
-
-A conforming User Agent may implement its DOM interaction layer as an internal MCP server, exposing tools such as `read_element` and `mutate_element` that enforce WAM policy before executing. In this architecture, the LLM interacts with the page exclusively through MCP tool calls; the UA's MCP server is the policy enforcement point that consults `wam-policy-input` and `wam-policy-output` attributes before returning content or applying mutations. The WAM-filtered context window can likewise be delivered as an MCP Resource.
-
-```
-LLM ←→ MCP Client (inside UA) ←→ DOM-access MCP Server (inside UA)
-                                         ↓ checks WAM policy
-                                    HTML DOM
+```html
+<table>
+  <tr><th>Account</th><td wam-sensitive>GB29 NWBK 6016 1331 9268 19</td></tr>
+  <tr><th>Balance</th><td wam-sensitive>£4,210.55</td></tr>
+</table>
+<a href="/help/fees">How fees work</a>
 ```
 
-MCP does not address — and cannot substitute for — WAM's element-level mutation granularity, input visibility controls, content retention policy, license enforcement, or provenance tracking. These remain the domain of this standard.
+The user asks the assistant to explain a fee. The assistant can read the help content. The account number and balance stay on the device unless the user decides to share them for that one request.
 
-### Tool Intent Schemas (Exploratory)
+The bank and the browser want the same outcome here. That is why this marker is the part of the proposal most likely to be honored widely.
 
-Beyond the runtime interface described above, content authors may want to describe interactive surfaces — forms, wizards, stateful widgets — as composite MCP-style tools with named, typed parameters. This would allow LLMs to understand a multi-field form as a single "search flights" or "complete purchase" operation rather than a collection of independent inputs.
+### Webmail and product reviews
 
-This idea is explored in a non-normative appendix: **[MCP Tool Intent](./tool-intent.md)**. The appendix covers advisory tool schemas as intent attributes, the trust asymmetry between site-authored and user-configured tools, adversarial considerations, and User Agent design guidance. A worked example is provided in the [Form as Composite Tool](./use-cases/form-as-tool.md) use case.
+```html
+<div class="message-body" wam-untrusted>
+  ... the text of an email from someone else ...
+</div>
+```
 
-## FAQ
+Text written by other people is the main route for prompt injection. The site knows exactly where that text is. The marker tells the assistant, and the assistant labels the content as untrusted when it passes it to the model.
 
-**Q: Does this give LLMs permission to scrape my content?**
+A site that hosts user-uploaded pages can mark whole documents from the server:
 
-A: No. Web Agent Markup governs how an LLM-infused UA interacts with content the user is already viewing. It does not affect crawling or training data collection, which are separate concerns.
+```http
+WAM-Signals: untrusted
+```
 
-**Q: What if the LLM ignores the policies?**
+### Text that must stay as written
 
-A: In a compliant User Agent, the LLM cannot ignore policies because the UA enforces them mechanistically before the LLM sees the content. However, like `robots.txt`, this is a cooperative standard and does not provide cryptographic or legal enforcement. While compliant agents will strictly adhere to the contract, a "rogue" or non-compliant agent could theoretically ignore the attributes.
+```html
+<blockquote wam-rewrite="no" cite="https://example.org/speech">
+  Four score and seven years ago ...
+</blockquote>
+```
 
-**Q: Can malicious content use this to attack the LLM?**
+The user asks the assistant to simplify the page. The commentary is simplified in place. The quotation is left as it is. The assistant can still highlight it or explain it in a side panel.
 
-A: Policies are parsed deterministically by the UA, not interpreted by the LLM. The LLM never sees policy attributes, only filtered content.
+### Actions that are hard to undo
 
-**Q: Is this backward compatible?**
+```html
+<form action="/orders" method="post">
+  ...
+  <button wam-act="confirm">Place order</button>
+</form>
+```
 
-A: Yes. Browsers that don't support Web Agent Markup ignore the attributes. Content remains functional.
+The assistant can fill the form. Before it submits, the user sees a prompt from the browser that names the action and the site.
 
-## Next Steps
+### Controls meant for a person
 
-1. Review the [formal specification](../spec/index.bs)
-2. Explore the [examples](../examples/)
-3. Run the [conformance tests](../tests/web-platform-tests/)
-4. Review the [Security & Privacy questionnaire](./security-privacy.md)
-5. Read the [MCP Tool Intent appendix](./tool-intent.md) for exploratory work on composite tool schemas
+```html
+<label wam-act="no">
+  <input type="checkbox" name="consent"> I have read and agree to the terms
+</label>
+```
+
+The author asks that an assistant not tick the box. The user can tick it, or can tell their assistant to go ahead.
+
+## Design decisions
+
+### Authors state preferences, and the user decides
+
+The earlier draft let authors set hard limits on the user's assistant, with editing forbidden unless the author opted in. That would have blocked translation and simplification of content the user can already read, with no way for the user to say otherwise.
+
+In this draft an assistant honors every signal by default and never ships with overrides switched on. The user can override a preference through the assistant's own settings. Page content and model output can never create an override.
+
+`wam-sensitive` has a stricter rule because it protects the user: an override is for one request, after the user has been told.
+
+### The assistant's own code applies the signals
+
+A model may not follow instructions. The spec therefore places every requirement on the software between the page and the model. Passing content to a model with a note to ignore it does not count as withholding it.
+
+### Signals never grant anything
+
+A page could set `wam-act="auto"` on a purchase button and hope that an assistant reads this as permission. The spec forbids that reading. A signal can add care. It cannot remove a safeguard the assistant would otherwise apply.
+
+### Keywords only
+
+Every signal is a keyword or a boolean. The earlier draft passed author-written descriptions and "optimized system prompts" to the model. That gave pages a privileged channel into the model's context, which is the thing prompt injection defenses try to prevent. This draft has no free-text signal.
+
+### One inheritance rule, with one exception
+
+The nearest ancestor that sets a preference decides it. This is how the HTML `translate` attribute works, and authors already understand it.
+
+The exception covers places where a second party supplies markup. Inside untrusted content, and inside a framed document, a value can only become more restrictive than what was inherited. A comment that carries `wam-read="auto"` cannot undo the page's `wam-read="no"`.
+
+Markers cannot be removed by descendants at all.
+
+### An invalid value means `no`
+
+A misspelled value such as `wam-read="none"` is treated as `no`. The author clearly meant to restrict something, and a keyword added in a later version should make older software more careful.
+
+### Nothing is reported to the page
+
+The earlier draft wrote provenance attributes into the page and fired events when the assistant changed something. That told every page script that the visitor uses an assistant, and what it did.
+
+In this draft the record of changes stays inside the assistant. The page learns nothing through this specification.
+
+### No dependency on a model protocol
+
+The earlier draft required the browser to expose a fixed list of Model Context Protocol tools. The interface between a browser and its own model cannot be observed from outside, so it cannot be tested, and nothing about interoperability depends on it.
+
+Conformance is defined by outcomes: what is withheld, what is left unchanged, what is confirmed, and what is disclosed. A product can use function calling, MCP or anything else.
+
+### `wam-rewrite` covers the page only
+
+Assistants today mostly answer in a side panel and do not edit the page. A signal about in-page changes cannot also control what an assistant says elsewhere, and the spec does not pretend that it does. An author who wants content left out of an assistant's processing uses `wam-read`.
+
+## What was removed from the earlier draft
+
+| Removed | Reason | Where the concern is handled now |
+|---|---|---|
+| Model Context Protocol tool list and lifecycle | Internal to each product and not testable. Listing every element inside tool definitions does not scale. | Not specified. |
+| `wam_invoke`, intent function and workflow, tool schemas | Duplicates WebMCP. | WebMCP. `wam-act` applies to forms that tools submit. |
+| Nine output tokens (`style`, `layout`, `data`, and others) | The review behind this revision found no product that edits pages at that level of detail. One token allowed script insertion. | `wam-rewrite` and `wam-act`. |
+| Input channels (`structure`, `text`, `attributes`, `media`) | Complex, and the two default values in the draft contradicted each other. | `wam-read` and `wam-sensitive`. |
+| `wam-policy-memory`, including `training` | Duplicates the IETF vocabulary. The default could not hold across a multi-turn session. | IETF AI Preferences. `wam-sensitive` carries a retention limit. |
+| License enforcement from SPDX identifiers | Puts legal interpretation in the browser. Whether a license term applies to a private, on-device change is a legal question. | Removed. `rel="license"` remains available for declaring a license. |
+| Provenance attributes, ledger, integrity checks and revert | Conflicts with frameworks that re-render the page. Reveals assistant use to page scripts. | A disclosure requirement on the assistant, kept out of the page. |
+| Confidence scores and citations | No way to calibrate or verify them. | Removed. |
+| Intent descriptions, lexicon and system prompts | A channel for page text to reach the model with elevated standing. | Removed. |
+| JSON Global Policy, category rules, dependencies, `report-to`, `report-only` | Large surface, and several rules conflicted. `report-only` let violations proceed. | The `WAM-Signals` header. |
+| Normative context format (HTML fragment, whitespace rules) | Products use accessibility trees and screenshots as well as markup. | The spec defines what must be withheld, in any form. |
+| Shadow DOM policy boundaries with opt-in inheritance | A page-level restriction did not reach component content by default. | Shadow content inherits from its host. |
+| WebIDL, JavaScript API and events | Described a design that the last refactor had already replaced. | No script interface. |
+| Conformance tests | No implementation existed, and several tests asserted nothing. | To be rebuilt alongside a reference implementation. |
+
+## Relationship to other work
+
+This section describes other work as of November 2026.
+
+- **IETF AI Preferences.** The working group's vocabulary has labels such as `train-ai` and `search`, attached to a URL or path through a `Content-Usage` header or `robots.txt`. Its drafts leave embedding inside a content format to that format. WAM works at the level of elements and concerns an assistant acting for a user on an open page. The `WAM-Signals` header uses the same structured field form as `Content-Usage`. <https://github.com/ietf-wg-aipref/drafts>
+- **WebMCP.** A draft from the W3C Web Machine Learning Community Group that lets a page register tools for an agent. WAM defines no tools. <https://github.com/webmachinelearning/webmcp>
+- **Content Trust Markers.** An explainer that proposes an `untrusted` attribute for the same purpose as `wam-untrusted`. If it is standardized, `wam-untrusted` should be withdrawn in its favor. That explainer says sensitivity is outside its scope. <https://github.com/explainers-by-googlers/content-trust-markers>
+- **AI Content Disclosure.** A W3C Community Group report that defines an `ai-disclosure` attribute for content an author produced with AI. WAM's disclosure requirement is about changes the user's own assistant made. <https://github.com/w3c-cg/ai-content-disclosure>
+- **HTML `translate` and `data-nosnippet`.** Existing element-level signals that software honors voluntarily. WAM follows the same model.
+
+A W3C working group for the agentic web was being chartered in late 2026, with markup-based descriptions and content trust levels in its draft scope. That group is the likely place to propose this work.
+
+## Limits
+
+- Software that does not implement the spec ignores the signals.
+- Obscuring content in screenshots is costly, and it cannot cover text that a page paints from a different element.
+- An author can use `wam-read="no"` to keep unfavorable content away from the user's assistant. The spec answers this by letting the assistant say that something was withheld and by letting the user override.
+- The signals cover the document's elements. They do not cover the URL, cookies or network traffic.
+
+## Open questions
+
+The spec lists open issues in its final sections. The main ones are how assistive technology that uses a model should be treated, how `wam-untrusted` converges with Content Trust Markers, and whether the header is needed in addition to attributes on the root element.
+
+## Next steps
+
+1. Write a reference implementation of the effective value algorithm, with tests.
+2. Build a browser extension that applies the requirements to an existing agent, to learn what is hard to implement.
+3. Take the proposal to the group being chartered for agentic web work.
